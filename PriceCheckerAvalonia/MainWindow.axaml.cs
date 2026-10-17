@@ -41,6 +41,7 @@ public partial class MainWindow : Window
     private LibVLC? _libVlc;
     private MediaPlayer? _mediaPlayer;
     private Media? _currentMedia;
+    private bool _videoPlaybackUnavailable;
     private int _currentVideoIndex;
     private ContentControl? _frameBeforeError;
     private ContentControl? _frameBeforeManualEntry;
@@ -115,6 +116,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"[MediaContent] Update failed: {ex}");
+            _mediaContentService.WriteDiagnostic($"Media content update failed: {ex}");
         }
     }
 
@@ -210,6 +212,9 @@ public partial class MainWindow : Window
 
     private void ShowNextVideo()
     {
+        if (_videoPlaybackUnavailable)
+            return;
+
         if (!Directory.Exists(VideoFolder))
         {
             System.Diagnostics.Debug.WriteLine($"[Video] Directory does not exist: {VideoFolder}");
@@ -233,16 +238,18 @@ public partial class MainWindow : Window
 
         try
         {
-            LibVLCSharp.Shared.Core.Initialize();
-            _libVlc ??= new LibVLC();
-            _mediaPlayer ??= new MediaPlayer(_libVlc);
+            EnsureLibVlcInitialized();
+            var libVlc = _libVlc!;
+            _mediaPlayer ??= new MediaPlayer(libVlc);
             _mediaPlayer.EndReached -= MediaPlayer_EndReached;
             _mediaPlayer.EndReached += MediaPlayer_EndReached;
+            _mediaPlayer.EncounteredError -= MediaPlayer_EncounteredError;
+            _mediaPlayer.EncounteredError += MediaPlayer_EncounteredError;
             VideoView.MediaPlayer = _mediaPlayer;
 
             _currentMedia?.Dispose();
-            _currentMedia = new Media(_libVlc, _videoFiles[_currentVideoIndex], FromType.FromPath);
-            _mediaContentService.WriteDiagnostic($"Starting playback: {_currentMedia.Mrl}.");
+            _currentMedia = new Media(libVlc, _videoFiles[_currentVideoIndex], FromType.FromPath);
+            _mediaContentService.WriteDiagnostic($"Starting playback: {_videoFiles[_currentVideoIndex]}.");
             _currentVideoIndex = (_currentVideoIndex + 1) % _videoFiles.Count;
             VideoOverlay.IsVisible = true;
             _videoMouseTimer.Start();
@@ -262,6 +269,22 @@ public partial class MainWindow : Window
         }
     }
 
+    private void EnsureLibVlcInitialized()
+    {
+        if (_libVlc != null)
+            return;
+
+        try
+        {
+            _libVlc = LibVlcRuntime.GetInstance(_mediaContentService.WriteDiagnostic);
+        }
+        catch
+        {
+            _videoPlaybackUnavailable = true;
+            throw;
+        }
+    }
+
     private static bool IsVideoFile(string path)
     {
         var extension = Path.GetExtension(path);
@@ -274,7 +297,14 @@ public partial class MainWindow : Window
 
     private void MediaPlayer_EndReached(object? sender, EventArgs e)
     {
+        _mediaContentService.WriteDiagnostic("Video playback ended.");
         Dispatcher.UIThread.Post(ShowNextVideo);
+    }
+
+    private void MediaPlayer_EncounteredError(object? sender, EventArgs e)
+    {
+        _mediaContentService.WriteDiagnostic(
+            $"LibVLC encountered a playback error. Media: {_currentMedia?.Mrl ?? "unknown"}.");
     }
 
     private void VideoOverlay_PointerPressed(object? sender, PointerPressedEventArgs e)
@@ -410,16 +440,22 @@ public partial class MainWindow : Window
 
     private static string GetVideoFolder()
     {
-        if (OperatingSystem.IsLinux())
-            return "/mrraz/videos";
+        var configuredFolder = Environment.GetEnvironmentVariable("PRICECHECKER_VIDEO_DIRECTORY");
+        if (!string.IsNullOrWhiteSpace(configuredFolder))
+            return Path.GetFullPath(configuredFolder);
 
-        var windowsFolder = @"C:\Users\mrraz\Downloads\videos";
-        if (Directory.Exists(windowsFolder))
-            return windowsFolder;
-
-        return Path.Combine(
+        var userVideosFolder = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.MyVideos),
             "videos");
+        if (Directory.Exists(userVideosFolder))
+            return userVideosFolder;
+
+        var appVideosFolder = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "PriceCheckerAvalonia",
+            "videos");
+        Directory.CreateDirectory(appVideosFolder);
+        return appVideosFolder;
     }
 
     private void HideVideo()
@@ -540,13 +576,6 @@ public partial class MainWindow : Window
             return;
         }
 
-        // Test shortcut: barcode 12345 opens AssistantPrint with test products.
-        if (AssistantLoginFrame.IsVisible && barcode == "12345")
-        {
-            OpenAssistantPrint(addTestProducts: true);
-            return;
-        }
-
         if (AssistantLoginFrame.IsVisible)
         {
             ShowErrorPopup(
@@ -571,11 +600,9 @@ public partial class MainWindow : Window
         return;
     }
 
-    private void OpenAssistantPrint(bool addTestProducts = false)
+    private void OpenAssistantPrint()
     {
         var printViewModel = new AssistantPrintViewModel();
-        if (addTestProducts)
-            printViewModel.AddTestProducts();
 
         AssistantLoginFrame.Content = new AssistantPrint
         {

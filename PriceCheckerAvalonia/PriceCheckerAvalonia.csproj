@@ -5,7 +5,7 @@
 		<Nullable>enable</Nullable>
 		
 		<ApplicationVersion>1.0.0</ApplicationVersion>
-		<Version>1.0.4</Version>
+		<Version>1.0.6</Version>
 		<AssemblyVersion>1.0.0.0</AssemblyVersion>
 		<FileVersion>1.0.0.0</FileVersion>
 		
@@ -57,14 +57,27 @@
 
 	<ItemGroup>
 	  <Compile Update="Views\ProductNotFound.axaml.cs">
-	    <DependentUpon>ProductNotFound.axaml</DependentUpon>
+		<DependentUpon>ProductNotFound.axaml</DependentUpon>
 	  </Compile>
 	  <Compile Update="Views\AssistantLogin.axaml.cs">
-	    <DependentUpon>AssistantLogin.axaml</DependentUpon>
+		<DependentUpon>AssistantLogin.axaml</DependentUpon>
 	  </Compile>
 	  <Compile Update="Views\MainPage.axaml.cs">
-	    <DependentUpon>MainPage.axaml</DependentUpon>
+		<DependentUpon>MainPage.axaml</DependentUpon>
 	  </Compile>
+	</ItemGroup>
+
+ <ItemGroup Condition="'$(RuntimeIdentifier)' == 'linux-x64'">
+	  <None Include="..\Native\linux-x64\libvlc\lib\**\*">
+		<Link>lib\%(RecursiveDir)%(Filename)%(Extension)</Link>
+		<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		<CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+	  </None>
+    <None Include="Native\linux-x64\libvlc\plugins\**\*">
+		<Link>vlc\plugins\%(RecursiveDir)%(Filename)%(Extension)</Link>
+		<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		<CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+	  </None>
 	</ItemGroup>
 
 	<ItemGroup>

@@ -55,30 +55,6 @@ namespace PriceCheckerAvalonia.ViewModels
             Items.Add(item);
         }
 
-        public void AddTestProducts()
-        {
-            Items.Clear();
-            AddProduct(new Product
-            {
-                Id = 1,
-                Article = 12345,
-                Barcode = "12345",
-                Name = "Тестовий товар",
-                Price = 99.99,
-                UpdatedAt = DateTime.UtcNow
-            });
-            AddProduct(new Product
-            {
-                Id = 2,
-                Article = 123562,
-                Barcode = "123562",
-                Name = "Тестовий товар 2",
-                Price = 89.99,
-                PriceOld = 199.99,
-                UpdatedAt = DateTime.UtcNow
-            });
-        }
-
         private ProductPrintItem? FindByBarcode(string barcode)
         {
             if (string.IsNullOrWhiteSpace(barcode))

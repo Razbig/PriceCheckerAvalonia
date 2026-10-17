@@ -1,4 +1,5 @@
 using System;
+using System.Data;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -34,28 +35,38 @@ namespace PriceCheckerAvalonia.Core.Services
             {
                 await using var conn = new NpgsqlConnection(_pgConnectionString);
                 await conn.OpenAsync(ct);
+                await using var transaction = await conn.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
 
-                var products = (await conn.QueryAsync<Product>("""
-                    SELECT
-                        id, barcode, name, price,
-                        category, country, brand, product_type,
-                        stock_qty, image_path, updated_at
-                    FROM products
-                    WHERE updated_at > @lastSync
-                    ORDER BY updated_at
-                    LIMIT 5000
-                """, new { lastSync })).ToList();
-
-                result.FetchedCount = products.Count;
-
-                if (products.Any())
+                const int batchSize = 5000;
+                var offset = 0;
+                while (true)
                 {
+                    var products = (await conn.QueryAsync<Product>(new CommandDefinition("""
+                        SELECT
+                            id, barcode, name, price,
+                            category, country, brand, product_type,
+                            stock_qty, image_path, updated_at
+                        FROM products
+                        WHERE updated_at > @lastSync AND updated_at <= @syncStart
+                        ORDER BY updated_at, id
+                        LIMIT @batchSize OFFSET @offset
+                    """, new { lastSync, syncStart, batchSize, offset }, transaction, cancellationToken: ct))).ToList();
+
+                    if (products.Count == 0)
+                        break;
+
                     _localDb.UpsertProducts(products);
+                    result.FetchedCount += products.Count;
                     _logger.LogInformation("Updated {Count} products", products.Count);
+
+                    offset += products.Count;
+                    if (products.Count < batchSize)
+                        break;
                 }
 
-                // Fetch t_bar rows (sample limit 100)
-                // Try to fetch t_bar from master using master_ip saved in local settings
+                await transaction.CommitAsync(ct);
+
+                // Fetch t_bar from the master configured in local settings.
                 try
                 {
                     var masterIp = _localDb.GetSetting("master_ip");
@@ -65,11 +76,11 @@ namespace PriceCheckerAvalonia.Core.Services
                         await using var barConn = new NpgsqlConnection(barConnStr);
                         await barConn.OpenAsync(ct);
 
-                        var bars = (await barConn.QueryAsync<t_bar>("""
+                        var bars = (await barConn.QueryAsync<t_bar>(new CommandDefinition("""
                             SELECT id_bar AS id_bar, id_article AS id_article, id_measure AS id_measure,
                                    bar AS bar, dtype AS dtype, memo AS memo
                               FROM public.t_bar
-                        """)).ToList();
+                        """, cancellationToken: ct))).ToList();
 
                         result.BarsFetched = bars.Count;
                         if (bars.Any())
@@ -83,6 +94,10 @@ namespace PriceCheckerAvalonia.Core.Services
                         _logger.LogInformation("master_ip not configured; skipping t_bar fetch");
                     }
                 }
+                catch (OperationCanceledException)
+                {
+                    throw;
+                }
                 catch (Exception ex)
                 {
                     _logger.LogWarning("Failed to fetch t_bar from master: {Error}", ex.Message);
@@ -91,10 +106,14 @@ namespace PriceCheckerAvalonia.Core.Services
                 _localDb.SetLastSyncTime(syncStart);
                 result.Success = true;
             }
-            catch (NpgsqlException ex)
+            catch (OperationCanceledException)
             {
-                result.Error = $"PostgreSQL: {ex.Message}";
-                _logger.LogWarning("Master DB connection failed: {Error}", ex.Message);
+                throw;
+            }
+            catch (Exception ex)
+            {
+                result.Error = ex.Message;
+                _logger.LogError(ex, "Product synchronization failed");
             }
 
             return result;

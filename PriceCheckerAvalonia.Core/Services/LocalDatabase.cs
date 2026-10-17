@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Data;
+using System.Globalization;
 using Dapper;
 using Microsoft.Data.Sqlite;
 using PriceCheckerAvalonia.Core.Model;
@@ -13,7 +14,13 @@ namespace PriceCheckerAvalonia.Core.Services
 
         public LocalDatabase(string dbPath)
         {
-            _connectionString = $"Data Source={dbPath};Mode=ReadWriteCreate;Cache=Shared";
+            var connectionStringBuilder = new SqliteConnectionStringBuilder
+            {
+                DataSource = dbPath,
+                Mode = SqliteOpenMode.ReadWriteCreate,
+                Cache = SqliteCacheMode.Shared
+            };
+            _connectionString = connectionStringBuilder.ToString();
             InitializeSchema();
         }
 
@@ -241,7 +248,13 @@ namespace PriceCheckerAvalonia.Core.Services
             using var conn = OpenConnection();
             var val = conn.QueryFirstOrDefault<string>(
                 "SELECT value FROM sync_meta WHERE key = 'last_sync'");
-            return val is null ? DateTime.MinValue : DateTime.Parse(val);
+            return DateTime.TryParse(
+                val,
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.RoundtripKind,
+                out var lastSync)
+                ? lastSync
+                : DateTime.MinValue;
         }
 
         // Generic settings access (stored in sync_meta)
@@ -321,32 +334,24 @@ namespace PriceCheckerAvalonia.Core.Services
                         UpdatedAt = p.UpdatedAt
                     };
 
-                    try
-                    {
-                        conn.Execute("""
-                            INSERT INTO products
-                                (barcode, name, price, category, country, brand,
-                                 product_type, stock_qty, image_path, updated_at)
-                            VALUES
-                                (@Barcode, @Name, @Price, @Category, @Country, @Brand,
-                                 @ProductType, @StockQty, @ImagePath, @UpdatedAt)
-                            ON CONFLICT(barcode) DO UPDATE SET
-                                name         = excluded.name,
-                                price        = excluded.price,
-                                category     = excluded.category,
-                                country      = excluded.country,
-                                brand        = excluded.brand,
-                                product_type = excluded.product_type,
-                                stock_qty    = excluded.stock_qty,
-                                image_path   = excluded.image_path,
-                                updated_at   = excluded.updated_at
-                        """, param, tx);
-                    }
-                    catch (SqliteException ex)
-                    {
-                        tx.Rollback();
-                        throw new Exception($"SQLite error {ex.SqliteErrorCode} while upserting product (barcode={p.Barcode}): {ex.Message}", ex);
-                    }
+                    conn.Execute("""
+                        INSERT INTO products
+                            (barcode, name, price, category, country, brand,
+                             product_type, stock_qty, image_path, updated_at)
+                        VALUES
+                            (@Barcode, @Name, @Price, @Category, @Country, @Brand,
+                             @ProductType, @StockQty, @ImagePath, @UpdatedAt)
+                        ON CONFLICT(barcode) DO UPDATE SET
+                            name         = excluded.name,
+                            price        = excluded.price,
+                            category     = excluded.category,
+                            country      = excluded.country,
+                            brand        = excluded.brand,
+                            product_type = excluded.product_type,
+                            stock_qty    = excluded.stock_qty,
+                            image_path   = excluded.image_path,
+                            updated_at   = excluded.updated_at
+                    """, param, tx);
                 }
                 tx.Commit();
             }

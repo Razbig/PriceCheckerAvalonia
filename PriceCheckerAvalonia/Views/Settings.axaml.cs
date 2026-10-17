@@ -279,6 +279,35 @@ public partial class Settings : UserControl
         }
     }
 
+    private async void ShowLogs_Click(object sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        var logText = PriceCheckerAvalonia.Services.MediaContentService.ReadDiagnosticLog();
+        var textBox = new TextBox
+        {
+            Text = $"Файл: {PriceCheckerAvalonia.Services.MediaContentService.GetDiagnosticLogPath()}{Environment.NewLine}{Environment.NewLine}{logText}",
+            IsReadOnly = true,
+            AcceptsReturn = true,
+            TextWrapping = Avalonia.Media.TextWrapping.NoWrap,
+            FontFamily = "Consolas"
+        };
+        var dialog = new Window
+        {
+            Title = "Логи відтворення відео",
+            Width = 900,
+            Height = 600,
+            Content = new ScrollViewer
+            {
+                Content = textBox,
+                Margin = new Thickness(12)
+            }
+        };
+
+        var owner = Avalonia.Application.Current?.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop
+            ? desktop.MainWindow as Window
+            : null;
+        await dialog.ShowDialog(owner!);
+    }
+
     private async void ShowSystemSettings_Click(object sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
         try

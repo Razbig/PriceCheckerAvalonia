@@ -18,15 +18,14 @@ public sealed class MediaContentService
     private const string Password = "PassPriceChecker";
     private const string PosId = "1001";
     private const long MinimumFileSize = 100_000;
+    private static readonly object LogLock = new();
 
     private readonly HttpClient _httpClient;
     private readonly string _mediaDirectory;
-    private readonly string _logFile;
 
     public MediaContentService(string mediaDirectory)
     {
         _mediaDirectory = mediaDirectory;
-        _logFile = Path.Combine(mediaDirectory, "media-sync.log");
 
         _httpClient = new HttpClient
         {
@@ -100,6 +99,24 @@ public sealed class MediaContentService
 
     public void WriteDiagnostic(string message) => Log(message);
 
+    public static string ReadDiagnosticLog()
+    {
+        try
+        {
+            var logFile = GetDiagnosticLogPath();
+            return File.Exists(logFile) ? File.ReadAllText(logFile) : "Лог поки порожній.";
+        }
+        catch (Exception ex)
+        {
+            return $"Не вдалося прочитати лог: {ex.Message}";
+        }
+    }
+
+    public static string GetDiagnosticLogPath() => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "PriceCheckerAvalonia",
+        "media-sync.log");
+
     private async Task<IReadOnlyList<MediaCatalogItem>> DownloadCatalogAsync(CancellationToken cancellationToken)
     {
         using var response = await _httpClient.GetAsync(Server, cancellationToken);
@@ -163,7 +180,13 @@ public sealed class MediaContentService
     {
         try
         {
-            File.AppendAllText(_logFile, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {message}{Environment.NewLine}");
+            var logFile = GetDiagnosticLogPath();
+            var directory = Path.GetDirectoryName(logFile);
+            if (!string.IsNullOrEmpty(directory))
+                Directory.CreateDirectory(directory);
+
+            lock (LogLock)
+                File.AppendAllText(logFile, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {message}{Environment.NewLine}");
         }
         catch
         {

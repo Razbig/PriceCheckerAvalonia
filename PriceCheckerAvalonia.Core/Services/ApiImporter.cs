@@ -15,13 +15,12 @@ namespace PriceCheckerAvalonia.Core.Services
 {
     public class ApiImporter
     {
-        private readonly HttpClient _http;
+        private static readonly HttpClient Http = new();
         private readonly LocalDatabase _localDb;
         private readonly ILogger _logger;
 
         public ApiImporter(LocalDatabase localDb, ILogger logger)
         {
-            _http = new HttpClient();
             _localDb = localDb;
             _logger = logger;
         }
@@ -30,7 +29,7 @@ namespace PriceCheckerAvalonia.Core.Services
         {
             _logger.LogInformation("Starting import from {Url}", url);
 
-            using var resp = await _http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
+            using var resp = await Http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
             resp.EnsureSuccessStatusCode();
 
             // Read entire response into memory (so we can try multiple decompression strategies)
@@ -170,11 +169,11 @@ namespace PriceCheckerAvalonia.Core.Services
             }
         }
 
-        public Task<IEnumerable<Product>> LoadProductsFromJsonAsync(string path)
+        public async Task<IEnumerable<Product>> LoadProductsFromJsonAsync(string path)
         {
-            using var fs = File.OpenRead(path);
-            var items = JsonSerializer.DeserializeAsync<IEnumerable<Product>>(fs).Result;
-            return Task.FromResult(items ?? Array.Empty<Product>() as IEnumerable<Product>);
+            await using var stream = File.OpenRead(path);
+            var items = await JsonSerializer.DeserializeAsync<IEnumerable<Product>>(stream);
+            return items ?? Array.Empty<Product>();
         }
 
         private class RootDto
