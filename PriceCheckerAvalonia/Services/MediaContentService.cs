@@ -18,6 +18,10 @@ public sealed class MediaContentService
     private const string Password = "PassPriceChecker";
     private const string PosId = "1001";
     private const long MinimumFileSize = 100_000;
+    private const string CodeField = "\u041A\u043E\u0434";
+    private const string DeletedField = "\u041F\u043E\u043C\u0435\u0442\u043A\u0430\u0423\u0434\u0430\u043B\u0435\u043D\u0438\u044F";
+    private const string PlayForPriceCheckerField = "\u0412\u0456\u0434\u0442\u0432\u043E\u0440\u044E\u0432\u0430\u0442\u0438\u041F\u0440\u0430\u0439\u0441\u0447\u0435\u043A\u0435\u0440";
+    private const string ChangedField = "\u0417\u043C\u0456\u043D\u0435\u043D\u043E";
     private static readonly object LogLock = new();
 
     private readonly HttpClient _httpClient;
@@ -160,15 +164,15 @@ public sealed class MediaContentService
                     .Take(40);
                 Log($"Media catalog record {index + 1} field names: {string.Join(", ", fields)}.");
                 Log("Expected field types: " +
-                    $"Код={GetValueKind(element, "Код")}; " +
-                    $"ПометкаУдаления={GetValueKind(element, "ПометкаУдаления")}; " +
-                    $"ВідтворюватиПрайсчекер={GetValueKind(element, "ВідтворюватиПрайсчекер")}; " +
-                    $"Змінено={GetValueKind(element, "Змінено")}. ");
+                    $"{CodeField}={GetValueKind(element, CodeField)}; " +
+                    $"{DeletedField}={GetValueKind(element, DeletedField)}; " +
+                    $"{PlayForPriceCheckerField}={GetValueKind(element, PlayForPriceCheckerField)}; " +
+                    $"{ChangedField}={GetValueKind(element, ChangedField)}.");
             }
 
-            var code = GetString(element, "Код");
-            var deleted = GetBoolean(element, "ПометкаУдаления");
-            var playForPriceChecker = GetBoolean(element, "ВідтворюватиПрайсчекер");
+            var code = GetString(element, CodeField);
+            var deleted = GetBoolean(element, DeletedField);
+            var playForPriceChecker = GetBoolean(element, PlayForPriceCheckerField);
             if (deleted)
                 deletedCount++;
             if (playForPriceChecker)
@@ -187,7 +191,7 @@ public sealed class MediaContentService
                 code,
                 deleted,
                 playForPriceChecker,
-                GetString(element, "Змінено")));
+                GetString(element, ChangedField)));
         }
 
         Log($"Media catalog JSON summary: array entries={elements.Length}; object entries={objectCount}; " +
