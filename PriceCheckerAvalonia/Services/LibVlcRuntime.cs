@@ -14,6 +14,9 @@ internal static class LibVlcRuntime
     private static readonly object Sync = new();
     private static LibVLC? _instance;
     private static Exception? _initializationFailure;
+    private static string? _linuxBundledLibraryDirectory;
+    private static string? _linuxBundledPluginDirectory;
+    private static IntPtr _linuxLibVlcCoreHandle;
 
     public static LibVLC GetInstance(Action<string> writeDiagnostic)
     {
@@ -58,7 +61,9 @@ internal static class LibVlcRuntime
                     LibVLCSharp.Shared.Core.Initialize();
                 }
 
-                _instance = new LibVLC();
+                _instance = OperatingSystem.IsLinux() && _linuxBundledPluginDirectory != null
+                    ? new LibVLC($"--plugin-path={_linuxBundledPluginDirectory}")
+                    : new LibVLC();
                 writeDiagnostic($"LibVLC initialization succeeded. Source: {source}.");
                 return _instance;
             }
@@ -78,6 +83,16 @@ internal static class LibVlcRuntime
     {
         if (!string.Equals(libraryName, "libvlc", StringComparison.Ordinal))
             return IntPtr.Zero;
+
+        if (_linuxBundledLibraryDirectory != null)
+        {
+            var corePath = Path.Combine(_linuxBundledLibraryDirectory, "libvlccore.so.9");
+            var libVlcPath = Path.Combine(_linuxBundledLibraryDirectory, "libvlc.so.5");
+            if (_linuxLibVlcCoreHandle == IntPtr.Zero)
+                _linuxLibVlcCoreHandle = NativeLibrary.Load(corePath, assembly, searchPath);
+
+            return NativeLibrary.Load(libVlcPath, assembly, searchPath);
+        }
 
         return NativeLibrary.Load("libvlc.so.5", assembly, searchPath);
     }
@@ -144,7 +159,8 @@ internal static class LibVlcRuntime
         writeDiagnostic($"Linux VLC environment. APPDIR: {appDir ?? "<unset>"}; " +
                         $"LD_LIBRARY_PATH: {libraryPath}; VLC_PLUGIN_PATH: {pluginPath}.");
 
-        string? bundledLibraryDirectory = null;
+        _linuxBundledLibraryDirectory = null;
+        _linuxBundledPluginDirectory = null;
         foreach (var candidate in distinctLibraryCandidates)
         {
             var libVlcExists = File.Exists(Path.Combine(candidate, "libvlc.so.5"));
@@ -154,8 +170,8 @@ internal static class LibVlcRuntime
                             $"libvlc.so.5: {libVlcExists}; libvlccore.so.9: {libVlcCoreExists}; " +
                             $"in LD_LIBRARY_PATH: {isInLoaderPath}.");
 
-            if (bundledLibraryDirectory == null && libVlcExists && libVlcCoreExists && isInLoaderPath)
-                bundledLibraryDirectory = candidate;
+            if (_linuxBundledLibraryDirectory == null && libVlcExists && libVlcCoreExists)
+                _linuxBundledLibraryDirectory = candidate;
         }
 
         var discoveredPluginDirectory = false;
@@ -164,20 +180,24 @@ internal static class LibVlcRuntime
             var exists = Directory.Exists(candidate);
             writeDiagnostic($"VLC plugin candidate: {candidate}; exists: {exists}.");
             discoveredPluginDirectory |= exists;
+            if (_linuxBundledLibraryDirectory != null && _linuxBundledPluginDirectory == null && exists)
+                _linuxBundledPluginDirectory = candidate;
         }
 
-        if (bundledLibraryDirectory != null)
+        if (_linuxBundledLibraryDirectory != null)
         {
-            if (!distinctPluginCandidates.Any(path =>
-                    Directory.Exists(path) && ContainsPath(pluginPath, path)))
+            writeDiagnostic($"Selected bundled VLC libraries: {_linuxBundledLibraryDirectory}; " +
+                            $"selected plugin directory: {_linuxBundledPluginDirectory ?? "<not found>"}.");
+            if (_linuxBundledPluginDirectory == null &&
+                !distinctPluginCandidates.Any(path => Directory.Exists(path) && ContainsPath(pluginPath, path)))
             {
-                writeDiagnostic("Bundled VLC libraries are selected, but VLC_PLUGIN_PATH does not contain a discovered plugin directory.");
+                writeDiagnostic("Bundled VLC libraries are selected, but no bundled plugin directory was found; VLC will use its default plugin search paths.");
             }
 
             return "bundled";
         }
 
-        writeDiagnostic("No complete bundled VLC library pair is configured in LD_LIBRARY_PATH; trying system VLC.");
+        writeDiagnostic("No complete bundled VLC library pair was found; trying system VLC.");
         if (!discoveredPluginDirectory)
             writeDiagnostic("No bundled VLC plugin directory was found; system VLC plugins will be used.");
         return "system";
