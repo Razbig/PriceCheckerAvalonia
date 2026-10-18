@@ -17,6 +17,8 @@ internal static class LibVlcRuntime
     private static string? _linuxBundledLibraryDirectory;
     private static string? _linuxBundledPluginDirectory;
     private static IntPtr _linuxLibVlcCoreHandle;
+    private static Action<string>? _linuxDiagnosticWriter;
+    private static bool _linuxBundledLoadFailed;
 
     public static LibVLC GetInstance(Action<string> writeDiagnostic)
     {
@@ -38,10 +40,14 @@ internal static class LibVlcRuntime
                 var source = "platform default";
                 if (OperatingSystem.IsLinux())
                 {
+                    _linuxBundledLoadFailed = false;
+                    _linuxDiagnosticWriter = writeDiagnostic;
                     source = GetLinuxSource(writeDiagnostic);
                     writeDiagnostic("Registering Linux LibVLC resolver for the versioned runtime library libvlc.so.5.");
                     NativeLibrary.SetDllImportResolver(typeof(LibVLC).Assembly, ResolveLinuxLibVlc);
                     LibVLCSharp.Shared.Core.Initialize();
+                    if (_linuxBundledLoadFailed)
+                        source = "system fallback after bundled VLC load failure";
                 }
                 else if (OperatingSystem.IsWindows())
                 {
@@ -88,13 +94,31 @@ internal static class LibVlcRuntime
         {
             var corePath = Path.Combine(_linuxBundledLibraryDirectory, "libvlccore.so.9");
             var libVlcPath = Path.Combine(_linuxBundledLibraryDirectory, "libvlc.so.5");
-            if (_linuxLibVlcCoreHandle == IntPtr.Zero)
-                _linuxLibVlcCoreHandle = NativeLibrary.Load(corePath, assembly, searchPath);
+            try
+            {
+                if (_linuxLibVlcCoreHandle == IntPtr.Zero)
+                    _linuxLibVlcCoreHandle = NativeLibrary.Load(corePath);
 
-            return NativeLibrary.Load(libVlcPath, assembly, searchPath);
+                return NativeLibrary.Load(libVlcPath);
+            }
+            catch (Exception ex) when (ex is DllNotFoundException or BadImageFormatException)
+            {
+                if (_linuxLibVlcCoreHandle != IntPtr.Zero)
+                {
+                    NativeLibrary.Free(_linuxLibVlcCoreHandle);
+                    _linuxLibVlcCoreHandle = IntPtr.Zero;
+                }
+
+                _linuxBundledLibraryDirectory = null;
+                _linuxBundledPluginDirectory = null;
+                _linuxBundledLoadFailed = true;
+                _linuxDiagnosticWriter?.Invoke(
+                    $"Bundled VLC could not be loaded; trying the system libvlc.so.5. {ex}");
+                return NativeLibrary.Load("libvlc.so.5");
+            }
         }
 
-        return NativeLibrary.Load("libvlc.so.5", assembly, searchPath);
+        return NativeLibrary.Load("libvlc.so.5");
     }
 
     private static string? GetBundledWindowsDirectory(Action<string> writeDiagnostic)
