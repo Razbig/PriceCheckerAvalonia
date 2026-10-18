@@ -47,7 +47,11 @@ public sealed class MediaContentService
             var catalog = await DownloadCatalogAsync(cancellationToken);
             Log($"Catalog received: {catalog.Count} records.");
             if (catalog.Count == 0)
-                return GetLocalVideoFiles();
+            {
+                var localFiles = GetLocalVideoFiles();
+                Log($"No catalog records were parsed; retaining {localFiles.Count} local video(s).");
+                return localFiles;
+            }
 
             var activeCodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
@@ -120,6 +124,9 @@ public sealed class MediaContentService
     private async Task<IReadOnlyList<MediaCatalogItem>> DownloadCatalogAsync(CancellationToken cancellationToken)
     {
         using var response = await _httpClient.GetAsync(Server, cancellationToken);
+        Log($"Media catalog response: HTTP {(int)response.StatusCode}; " +
+            $"content type: {response.Content.Headers.ContentType?.MediaType ?? "unknown"}; " +
+            $"content length: {response.Content.Headers.ContentLength?.ToString() ?? "unknown"}.");
         response.EnsureSuccessStatusCode();
 
         await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
@@ -127,22 +134,71 @@ public sealed class MediaContentService
         if (document.RootElement.ValueKind != JsonValueKind.Array)
             throw new InvalidDataException("Media catalog response is not a JSON array.");
 
+        var elements = document.RootElement.EnumerateArray().ToArray();
         var result = new List<MediaCatalogItem>();
-        foreach (var element in document.RootElement.EnumerateArray())
+        var objectCount = 0;
+        var missingCodeCount = 0;
+        var deletedCount = 0;
+        var enabledCount = 0;
+        var activeCount = 0;
+        var nonObjectCount = 0;
+
+        for (var index = 0; index < elements.Length; index++)
         {
-            var code = GetString(element, "Код");
-            if (!string.IsNullOrWhiteSpace(code))
+            var element = elements[index];
+            if (element.ValueKind != JsonValueKind.Object)
             {
-                result.Add(new MediaCatalogItem(
-                    code,
-                    GetBoolean(element, "ПометкаУдаления"),
-                    GetBoolean(element, "ВідтворюватиПрайсчекер"),
-                    GetString(element, "Змінено")));
+                nonObjectCount++;
+                continue;
             }
+
+            objectCount++;
+            if (objectCount <= 3)
+            {
+                var fields = element.EnumerateObject()
+                    .Select(property => property.Name)
+                    .Take(40);
+                Log($"Media catalog record {index + 1} field names: {string.Join(", ", fields)}.");
+                Log("Expected field types: " +
+                    $"Код={GetValueKind(element, "Код")}; " +
+                    $"ПометкаУдаления={GetValueKind(element, "ПометкаУдаления")}; " +
+                    $"ВідтворюватиПрайсчекер={GetValueKind(element, "ВідтворюватиПрайсчекер")}; " +
+                    $"Змінено={GetValueKind(element, "Змінено")}. ");
+            }
+
+            var code = GetString(element, "Код");
+            var deleted = GetBoolean(element, "ПометкаУдаления");
+            var playForPriceChecker = GetBoolean(element, "ВідтворюватиПрайсчекер");
+            if (deleted)
+                deletedCount++;
+            if (playForPriceChecker)
+                enabledCount++;
+
+            if (string.IsNullOrWhiteSpace(code))
+            {
+                missingCodeCount++;
+                continue;
+            }
+
+            if (!deleted && playForPriceChecker)
+                activeCount++;
+
+            result.Add(new MediaCatalogItem(
+                code,
+                deleted,
+                playForPriceChecker,
+                GetString(element, "Змінено")));
         }
 
+        Log($"Media catalog JSON summary: array entries={elements.Length}; object entries={objectCount}; " +
+            $"non-object entries={nonObjectCount}; entries with Код={result.Count}; " +
+            $"missing Код={missingCodeCount}; deleted={deletedCount}; " +
+            $"play-enabled={enabledCount}; active with Код={activeCount}.");
         return result;
     }
+
+    private static string GetValueKind(JsonElement element, string name) =>
+        element.TryGetProperty(name, out var value) ? value.ValueKind.ToString() : "missing";
 
     private async Task DownloadFileAsync(
         string code,
