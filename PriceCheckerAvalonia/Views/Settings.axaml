@@ -98,34 +98,17 @@
                                HorizontalAlignment="Center"
                                VerticalAlignment="Center"/>
                 </Button>
-                <Button Width="320" Height="90"
+                <Button Width="300" Height="90"
                         Cursor="Hand"
-                        Click="ShowBarSync_Click"
+                        Click="ShowTaskConsole_Click"
                         Background="#F3F3F3"
                         BorderBrush="#009CDF"
                         BorderThickness="1"
                         CornerRadius="16"
                         Padding="0">
-                    <TextBlock Text="Завантажити t_bar з мастера"
+                    <TextBlock Text="Консоль завдань"
                                Foreground="#009CDF"
-                               FontSize="20"
-                               FontFamily="Montserrat"
-                               FontWeight="Bold"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center"/>
-                </Button>
-
-                <Button Width="320" Height="90"
-                        Cursor="Hand"
-                        Click="ShowProductsImport_Click"
-                        Background="#F3F3F3"
-                        BorderBrush="#009CDF"
-                        BorderThickness="1"
-                        CornerRadius="16"
-                        Padding="0">
-                    <TextBlock Text="Завантажити продукти (Products.json.gz)"
-                               Foreground="#009CDF"
-                               FontSize="18"
+                               FontSize="22"
                                FontFamily="Montserrat"
                                FontWeight="Bold"
                                HorizontalAlignment="Center"
@@ -143,23 +126,6 @@
                     <TextBlock Text="Перевірити оновлення"
                                Foreground="#009CDF"
                                FontSize="20"
-                               FontFamily="Montserrat"
-                               FontWeight="Bold"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center"/>
-                </Button>
-
-                <Button Width="220" Height="90"
-                        Cursor="Hand"
-                        Click="ShowLogs_Click"
-                        Background="White"
-                        BorderBrush="#009CDF"
-                        BorderThickness="2"
-                        CornerRadius="16"
-                        Padding="0">
-                    <TextBlock Text="Логи"
-                               Foreground="#009CDF"
-                               FontSize="24"
                                FontFamily="Montserrat"
                                FontWeight="Bold"
                                HorizontalAlignment="Center"

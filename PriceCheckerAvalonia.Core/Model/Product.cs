@@ -15,7 +15,7 @@ namespace PriceCheckerAvalonia.Core.Model
         public string? Country { get; set; }
         public string? Brand { get; set; }
         public string? ProductType { get; set; }
-        public int StockQty { get; set; }
+        public decimal StockQty { get; set; }
         public string? ImagePath { get; set; }
         public DateTime UpdatedAt { get; set; }
         public string? Memo { get; set; }

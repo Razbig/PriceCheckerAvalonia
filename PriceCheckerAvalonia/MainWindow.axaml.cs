@@ -12,6 +12,7 @@ using LibVLCSharp.Shared;
 using PriceCheckerAvalonia.ViewModels;
 using PriceCheckerAvalonia.Views;
 using PriceCheckerAvalonia.Services;
+using PriceCheckerAvalonia.Core.Model;
 using System;
 using System.IO;
 using System.Linq;
@@ -587,10 +588,7 @@ public partial class MainWindow : Window
         var mainProduct = (Application.Current as App)?.LocalDb?.FindByBarcode(barcode);
         if (mainProduct != null)
         {
-            var productInfo = new ProductInfo();
-            productInfo.SetProduct(mainProduct);
-            ProductInfoFrame.Content = productInfo;
-            ShowFrame(ProductInfoFrame);
+            ShowProductInfo(mainProduct);
         }
         else
         {
@@ -598,6 +596,26 @@ public partial class MainWindow : Window
         }
 
         return;
+    }
+
+    private void ProcessSelectedProduct(Product product)
+    {
+        if (AssistantLoginFrame.Content is AssistantPrint assistantPrint &&
+            assistantPrint.DataContext is AssistantPrintViewModel printViewModel)
+        {
+            printViewModel.AddProduct(product);
+            return;
+        }
+
+        ShowProductInfo(product);
+    }
+
+    private void ShowProductInfo(Product product)
+    {
+        var productInfo = new ProductInfo();
+        productInfo.SetProduct(product);
+        ProductInfoFrame.Content = productInfo;
+        ShowFrame(ProductInfoFrame);
     }
 
     private void OpenAssistantPrint()
@@ -754,12 +772,18 @@ public partial class MainWindow : Window
         }.FirstOrDefault(frame => frame.IsVisible) ?? MainFrame;
 
         TakeBlurSnapshot();
-        var entry = new ManualBarcodeEntry();
-        entry.BarcodeSubmitted += barcode =>
+        var entry = new ManualBarcodeEntry((Application.Current as App)?.LocalDb);
+        entry.ProductSelected += product =>
         {
             CloseManualBarcodeEntry();
             _barcodeBuffer.Clear();
-            ProcessBarcode(barcode);
+            ProcessSelectedProduct(product);
+        };
+        entry.CodeSubmitted += code =>
+        {
+            CloseManualBarcodeEntry();
+            _barcodeBuffer.Clear();
+            ProcessBarcode(code);
         };
         entry.Cancelled += CloseManualBarcodeEntry;
         ManualBarcodeFrame.Content = entry;

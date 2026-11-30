@@ -3,12 +3,19 @@ using Avalonia.Controls;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media.Imaging;
 using System;
+using System.IO;
+using System.Net.Http;
+using System.Threading;
+using System.Threading.Tasks;
 using PriceCheckerAvalonia.Core.Model;
 
 namespace PriceCheckerAvalonia.Views;
 
 public partial class ProductInfo : UserControl
 {
+    private static readonly HttpClient ImageHttpClient = new() { Timeout = TimeSpan.FromSeconds(10) };
+    private CancellationTokenSource? _imageLoadCancellation;
+
     public ProductInfo()
     {
         InitializeComponent();
@@ -18,10 +25,14 @@ public partial class ProductInfo : UserControl
     {
         if (product is null) return;
 
+        _imageLoadCancellation?.Cancel();
+        _imageLoadCancellation?.Dispose();
+        _imageLoadCancellation = new CancellationTokenSource();
+
         ProductName.Text = product.Name ?? string.Empty;
         ProductArticle.Text = $"артикул: {product.Article} / в наличии {product.StockQty} шт.";
-        ProductPrice.Text = string.Format("{0:0.00} ₴", product.Price);
-        OldPrice.Text = string.Format("{0:0.00} ₴", product.PriceOld);
+        ProductPrice.Text = string.Format("{0:0.00} грн", product.Price);
+        OldPrice.Text = string.Format("{0:0.00} грн", product.PriceOld);
         ProductType.Text = string.IsNullOrEmpty(product.ProductType) ? "Вид продукції: -" : $"Вид продукції: {product.ProductType}";
         Brand.Text = string.IsNullOrEmpty(product.Brand) ? "" : $"Торгова марка: {product.Brand}";
 
@@ -30,8 +41,6 @@ public partial class ProductInfo : UserControl
             OldPrice.IsVisible = true;
         }
 
-        // Reset image and try to load from local file if available.
-        ProductImage.Source = null;
         if (!string.IsNullOrEmpty(product.ImagePath))
         {
             try
@@ -39,20 +48,40 @@ public partial class ProductInfo : UserControl
                 var path = product.ImagePath;
                 if (System.IO.File.Exists(path))
                 {
-                    // Read bytes and create MemoryStream without disposing it so Bitmap can access data
-                    var bytes = System.IO.File.ReadAllBytes(path);
-                    var ms2 = new System.IO.MemoryStream(bytes);
-                    ProductImage.Source = new Bitmap(ms2);
+                    ProductImage.Source = new Bitmap(path);
                 }
-                else
+                else if (Uri.TryCreate(path, UriKind.Absolute, out var uri) &&
+                         (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
                 {
-                    // For remote URLs or missing files we don't attempt to load here.
+                    _ = LoadRemoteImageAsync(uri, _imageLoadCancellation.Token);
                 }
             }
             catch
             {
                 // ignore image loading errors
             }
+        }
+    }
+
+    private async Task LoadRemoteImageAsync(Uri uri, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var bytes = await ImageHttpClient.GetByteArrayAsync(uri, cancellationToken);
+            var bitmap = await Task.Run(() =>
+            {
+                using var stream = new MemoryStream(bytes);
+                return Bitmap.DecodeToWidth(stream, 600);
+            }, cancellationToken);
+
+            if (!cancellationToken.IsCancellationRequested)
+                ProductImage.Source = bitmap;
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch
+        {
         }
     }
 

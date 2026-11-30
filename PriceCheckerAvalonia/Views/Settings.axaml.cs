@@ -279,33 +279,18 @@ public partial class Settings : UserControl
         }
     }
 
-    private async void ShowLogs_Click(object sender, Avalonia.Interactivity.RoutedEventArgs e)
+    private async void ShowTaskConsole_Click(object sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
-        var logText = PriceCheckerAvalonia.Services.MediaContentService.ReadDiagnosticLog();
-        var textBox = new TextBox
+        if (_coreDbInstance == null)
         {
-            Text = $"Файл: {PriceCheckerAvalonia.Services.MediaContentService.GetDiagnosticLogPath()}{Environment.NewLine}{Environment.NewLine}{logText}",
-            IsReadOnly = true,
-            AcceptsReturn = true,
-            TextWrapping = Avalonia.Media.TextWrapping.NoWrap,
-            FontFamily = "Consolas"
-        };
-        var dialog = new Window
-        {
-            Title = "Логи відтворення відео",
-            Width = 900,
-            Height = 600,
-            Content = new ScrollViewer
-            {
-                Content = textBox,
-                Margin = new Thickness(12)
-            }
-        };
+            await ShowSystemSettingsAsync("Локальна база недоступна — консоль завдань не може зберігати історію.");
+            return;
+        }
 
         var owner = Avalonia.Application.Current?.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop
             ? desktop.MainWindow as Window
             : null;
-        await dialog.ShowDialog(owner!);
+        await new TaskConsoleWindow(_coreDbInstance).ShowDialog(owner!);
     }
 
     private async void ShowSystemSettings_Click(object sender, Avalonia.Interactivity.RoutedEventArgs e)
@@ -389,108 +374,6 @@ public partial class Settings : UserControl
             ? d.MainWindow as Window
             : null;
         await dlg.ShowDialog(owner!);
-    }
-
-    private async void ShowBarSync_Click(object sender, Avalonia.Interactivity.RoutedEventArgs e)
-    {
-        try
-        {
-            if (_coreDbInstance == null)
-            {
-                await ShowSystemSettingsAsync("Core local DB not available; cannot sync bars.");
-                return;
-            }
-
-            var progressDlg = new Window
-            {
-                Title = "Sync t_bar",
-                Width = 400,
-                Height = 160,
-                Content = new StackPanel
-                {
-                    Margin = new Thickness(10),
-                    Children =
-                    {
-                        new TextBlock { Text = "Виконується завантаження t_bar..." },
-                        new ProgressBar { IsIndeterminate = true, Height = 20, Margin = new Thickness(0,10,0,0) }
-                    }
-                }
-            };
-
-            var owner = Avalonia.Application.Current?.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime d
-                ? d.MainWindow as Window
-                : null;
-
-            progressDlg.Show(owner!);
-
-            int count = 0;
-            try
-            {
-                count = await BarSyncHelper.FetchAndUpsertBarsAsync(_coreDbInstance);
-            }
-            catch (Exception ex)
-            {
-                progressDlg.Close();
-                await ShowSystemSettingsAsync($"Error during t_bar sync: {ex.Message}");
-                return;
-            }
-
-            progressDlg.Close();
-            await ShowSystemSettingsAsync($"t_bar sync completed. Rows fetched: {count}");
-        }
-        catch { }
-    }
-
-    private async void ShowProductsImport_Click(object sender, Avalonia.Interactivity.RoutedEventArgs e)
-    {
-        try
-        {
-            if (_coreDbInstance == null)
-            {
-                await ShowSystemSettingsAsync("Core local DB not available; cannot import products.");
-                return;
-            }
-
-            var dlg = new Window
-            {
-                Title = "Import products",
-                Width = 480,
-                Height = 160,
-                Content = new StackPanel
-                {
-                    Margin = new Thickness(10),
-                    Children =
-                    {
-                        new TextBlock { Text = "Завантаження Products.json.gz..." },
-                        new ProgressBar { IsIndeterminate = true, Height = 20, Margin = new Thickness(0,10,0,0) }
-                    }
-                }
-            };
-
-            var owner = Avalonia.Application.Current?.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime d
-                ? d.MainWindow as Window
-                : null;
-
-            dlg.Show(owner!);
-
-            try
-            {
-                var logger = Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance;
-                var importer = new PriceCheckerAvalonia.Core.Services.ApiImporter(_coreDbInstance, logger);
-                var url = "https://storge.almi.odesa.ua/pricechecker/menu/Products.json.gz";
-                await importer.ImportFromGzipJsonUrlAsync(url, default);
-            }
-            catch (Exception ex)
-            {
-                dlg.Close();
-                await ShowSystemSettingsAsync($"Error importing products: {ex.Message}");
-                return;
-            }
-
-            dlg.Close();
-            await ShowSystemSettingsAsync("Products import completed.");
-        }
-        catch { }
     }
 
     private async void ShowAdmin_Click(object sender, Avalonia.Interactivity.RoutedEventArgs e)

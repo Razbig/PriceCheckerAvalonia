@@ -37,6 +37,7 @@ namespace PriceCheckerAvalonia
                     "pricechecker.db");
 
                 LocalDb = new LocalDatabase(dbPath);
+                LocalDb.MarkInterruptedTaskRuns();
             }
             catch
             {

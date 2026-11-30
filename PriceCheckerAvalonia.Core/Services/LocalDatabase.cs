@@ -58,7 +58,66 @@ namespace PriceCheckerAvalonia.Core.Services
             return rows.AsList();
         }
 
-        private const int CurrentDbVersion = 3;
+        public long StartTaskRun(string taskName)
+        {
+            using var conn = OpenConnection();
+            conn.Open();
+            conn.Execute("""
+                INSERT INTO task_runs (task_name, started_at, status, details)
+                VALUES (@TaskName, @StartedAt, 'Виконується', 'Завдання запущено');
+            """, new
+            {
+                TaskName = taskName,
+                StartedAt = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture)
+            });
+
+            return conn.ExecuteScalar<long>("SELECT last_insert_rowid();");
+        }
+
+        public void CompleteTaskRun(long id, string status, string details)
+        {
+            using var conn = OpenConnection();
+            conn.Execute("""
+                UPDATE task_runs
+                SET finished_at = @FinishedAt, status = @Status, details = @Details
+                WHERE id = @Id;
+            """, new
+            {
+                Id = id,
+                FinishedAt = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture),
+                Status = status,
+                Details = details
+            });
+        }
+
+        public List<TaskRunHistoryEntry> GetRecentTaskRuns(int limit = 100)
+        {
+            using var conn = OpenConnection();
+            return conn.Query<TaskRunHistoryEntry>("""
+                SELECT id AS Id, task_name AS TaskName, started_at AS StartedAt,
+                       finished_at AS FinishedAt, status AS Status, details AS Details
+                FROM task_runs
+                ORDER BY id DESC
+                LIMIT @Limit;
+            """, new { Limit = Math.Clamp(limit, 1, 500) }).AsList();
+        }
+
+        public void MarkInterruptedTaskRuns()
+        {
+            using var conn = OpenConnection();
+            conn.Execute("""
+                UPDATE task_runs
+                SET finished_at = @FinishedAt,
+                    status = 'Перервано',
+                    details = details || char(10) || 'Завдання перерване під час попереднього завершення програми.'
+                WHERE status = 'Виконується';
+            """, new
+            {
+                FinishedAt = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture)
+            });
+        }
+
+        private const int CurrentDbVersion = 5;
 
         private void InitializeSchema()
         {
@@ -86,6 +145,9 @@ namespace PriceCheckerAvalonia.Core.Services
                 CREATE INDEX IF NOT EXISTS idx_products_barcode
                     ON products(barcode);
 
+                CREATE INDEX IF NOT EXISTS idx_products_barcode_nocase
+                    ON products(barcode COLLATE NOCASE);
+
                 CREATE TABLE IF NOT EXISTS sync_meta (
                     key   TEXT PRIMARY KEY,
                     value TEXT NOT NULL
@@ -104,10 +166,48 @@ namespace PriceCheckerAvalonia.Core.Services
                 CREATE INDEX IF NOT EXISTS idx_t_bar_id_article
                     ON t_bar(id_article);
 
+                CREATE INDEX IF NOT EXISTS idx_t_bar_bar
+                    ON t_bar(bar COLLATE NOCASE);
+
                 CREATE TABLE IF NOT EXISTS stores (
                     shop_id   INTEGER PRIMARY KEY,
                     shop_name TEXT NOT NULL
                 );
+
+                CREATE TABLE IF NOT EXISTS task_runs (
+                    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+                    task_name   TEXT NOT NULL,
+                    started_at  TEXT NOT NULL,
+                    finished_at TEXT,
+                    status      TEXT NOT NULL,
+                    details     TEXT NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS stock_archive (
+                    article       INTEGER PRIMARY KEY,
+                    quantity      REAL NOT NULL,
+                    last_modified TEXT NOT NULL
+                );
+            """);
+
+            conn.Execute("""
+                CREATE VIRTUAL TABLE IF NOT EXISTS products_fts
+                USING fts5(name, barcode, prefix = '2 3 4 5 6 8');
+
+                CREATE TRIGGER IF NOT EXISTS products_fts_insert AFTER INSERT ON products BEGIN
+                    INSERT INTO products_fts(rowid, name, barcode)
+                    VALUES (new.id, new.name, new.barcode);
+                END;
+
+                CREATE TRIGGER IF NOT EXISTS products_fts_delete AFTER DELETE ON products BEGIN
+                    DELETE FROM products_fts WHERE rowid = old.id;
+                END;
+
+                CREATE TRIGGER IF NOT EXISTS products_fts_update AFTER UPDATE OF name, barcode ON products BEGIN
+                    DELETE FROM products_fts WHERE rowid = old.id;
+                    INSERT INTO products_fts(rowid, name, barcode)
+                    VALUES (new.id, new.name, new.barcode);
+                END;
             """);
 
             ApplyMigrations(conn);
@@ -151,6 +251,42 @@ namespace PriceCheckerAvalonia.Core.Services
                 }
 
                 version = 3;
+            }
+
+            if (version < 4)
+            {
+                using var tx = conn.BeginTransaction();
+                try
+                {
+                    conn.Execute("DELETE FROM products_fts;", transaction: tx);
+                    conn.Execute("""
+                        INSERT INTO products_fts(rowid, name, barcode)
+                        SELECT id, name, barcode FROM products;
+                    """, transaction: tx);
+                    conn.Execute("""
+                        INSERT INTO sync_meta (key, value)
+                        VALUES ('db_version', '4')
+                        ON CONFLICT(key) DO UPDATE SET value = excluded.value;
+                    """, transaction: tx);
+                    tx.Commit();
+                }
+                catch
+                {
+                    tx.Rollback();
+                    throw;
+                }
+
+                version = 4;
+            }
+
+            if (version < 5)
+            {
+                conn.Execute("""
+                    INSERT INTO sync_meta (key, value)
+                    VALUES ('db_version', '5')
+                    ON CONFLICT(key) DO UPDATE SET value = excluded.value;
+                """);
+                version = 5;
             }
 
             if (version != CurrentDbVersion)
@@ -222,22 +358,100 @@ namespace PriceCheckerAvalonia.Core.Services
         """,
                 new { barcode });
 
+            return ApplyPromotion(product);
+        }
+
+        public List<Product> SearchProducts(string query, int limit = 30)
+        {
+            if (string.IsNullOrWhiteSpace(query) || query.Trim().Length < 2)
+                return new List<Product>();
+
+            query = query.Trim();
+            var terms = System.Text.RegularExpressions.Regex
+                .Matches(query, @"[\p{L}\p{N}]+")
+                .Select(match => match.Value)
+                .ToArray();
+            if (terms.Length == 0)
+                return new List<Product>();
+
+            var ftsQuery = string.Join(" AND ", terms.Select(term => $"\"{term.Replace("\"", "\"\"")}\"*"));
+            var barcodePattern = EscapeLikePattern(query) + "%";
+            using var conn = OpenConnection();
+
+            var products = conn.Query<Product>("""
+                SELECT
+                    p.id AS Id,
+                    tb.id_article AS Article,
+                    p.barcode AS Barcode,
+                    p.name AS Name,
+                    COALESCE(tb.price, p.price) AS Price,
+                    p.price AS PriceOld,
+                    tb.memo AS Memo,
+                    p.category AS Category,
+                    p.country AS Country,
+                    p.brand AS Brand,
+                    p.product_type AS ProductType,
+                    p.stock_qty AS StockQty,
+                    p.image_path AS ImagePath,
+                    p.updated_at AS UpdatedAt
+                FROM (
+                    SELECT rowid AS product_id
+                    FROM products_fts
+                    WHERE products_fts MATCH @FtsQuery
+
+                    UNION
+
+                    SELECT id AS product_id
+                    FROM products
+                    WHERE barcode LIKE @BarcodePattern ESCAPE '\'
+
+                    UNION
+
+                    SELECT p.id AS product_id
+                    FROM t_bar barcode
+                    INNER JOIN products p ON p.barcode = barcode.id_article
+                    WHERE barcode.bar LIKE @BarcodePattern ESCAPE '\'
+                ) matches
+                INNER JOIN products p ON p.id = matches.product_id
+                LEFT JOIN t_bar tb ON tb.id_bar = (
+                    SELECT candidate.id_bar
+                    FROM t_bar candidate
+                    WHERE candidate.id_article = p.barcode
+                    ORDER BY candidate.id_bar
+                    LIMIT 1
+                )
+                ORDER BY
+                    CASE WHEN p.barcode = @Query THEN 0
+                         WHEN p.barcode LIKE @BarcodePattern ESCAPE '\' THEN 1
+                         ELSE 2 END,
+                    p.name COLLATE NOCASE
+                LIMIT @Limit;
+            """, new
+            {
+                Query = query,
+                FtsQuery = ftsQuery,
+                BarcodePattern = barcodePattern,
+                Limit = Math.Clamp(limit, 1, 100)
+            }).AsList();
+
+            return products.Select(ApplyPromotion).Where(product => product != null).Cast<Product>().ToList();
+        }
+
+        private static string EscapeLikePattern(string value)
+            => value.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
+
+        private static Product? ApplyPromotion(Product? product)
+        {
             if (product == null)
                 return null;
 
             var promotion = PromotionInfo.Parse(product.Memo);
-
             if (promotion.IsActive && promotion.Day != 0)
             {
                 product.PriceOld = product.Price;
-
-                if (promotion.Day > 0)
-                    product.Price = promotion.Day;
-                else
-                    product.Price = Math.Round(
-                        product.Price * (100 + promotion.Day) / 100,
-                        2);
-
+                product.Price = promotion.Day > 0
+                    ? promotion.Day
+                    : Math.Round(product.Price * (100 + promotion.Day) / 100, 2);
             }
 
             return product;
@@ -309,6 +523,81 @@ namespace PriceCheckerAvalonia.Core.Services
                 INSERT INTO sync_meta(key, value) VALUES('last_sync', @val)
                 ON CONFLICT(key) DO UPDATE SET value = excluded.value
             """, new { val = time.ToString("O") });
+        }
+
+        public int UpsertStockRecords(IEnumerable<StockArchiveRecord> records)
+        {
+            using var conn = OpenConnection();
+            conn.Open();
+            using var tx = conn.BeginTransaction();
+            var changedCount = 0;
+
+            try
+            {
+                foreach (var record in records)
+                {
+                    var lastModified = record.LastModified.ToString("O", CultureInfo.InvariantCulture);
+                    var changed = conn.Execute("""
+                        INSERT INTO stock_archive (article, quantity, last_modified)
+                        VALUES (@Article, @Quantity, @LastModified)
+                        ON CONFLICT(article) DO UPDATE SET
+                            quantity = excluded.quantity,
+                            last_modified = excluded.last_modified
+                        WHERE stock_archive.quantity <> excluded.quantity
+                           OR stock_archive.last_modified <> excluded.last_modified;
+                    """, new
+                    {
+                        record.Article,
+                        record.Quantity,
+                        LastModified = lastModified
+                    }, tx);
+
+                    changedCount += changed;
+                    conn.Execute("""
+                        UPDATE products
+                        SET stock_qty = @Quantity
+                        WHERE barcode = @ArticleCode;
+                    """, new
+                    {
+                        record.Quantity,
+                        ArticleCode = record.Article.ToString(CultureInfo.InvariantCulture)
+                    }, tx);
+                }
+
+                tx.Commit();
+                return changedCount;
+            }
+            catch
+            {
+                tx.Rollback();
+                throw;
+            }
+        }
+
+        public DateTime? GetLatestStockLastModified()
+        {
+            using var conn = OpenConnection();
+            var value = conn.QueryFirstOrDefault<string>(
+                "SELECT MAX(last_modified) FROM stock_archive;");
+            return DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var date)
+                ? date
+                : null;
+        }
+
+        public List<StockArchiveRecord> GetStockRecordsModifiedAfter(DateTime lastModified, int limit = 5000)
+        {
+            using var conn = OpenConnection();
+            return conn.Query<StockArchiveRecord>("""
+                SELECT article AS Article, quantity AS Quantity, last_modified AS LastModified
+                FROM stock_archive
+                WHERE last_modified > @LastModified
+                ORDER BY last_modified, article
+                LIMIT @Limit;
+            """, new
+            {
+                LastModified = lastModified.ToString("O", CultureInfo.InvariantCulture),
+                Limit = Math.Clamp(limit, 1, 100000)
+            }).AsList();
         }
 
         public void UpsertProducts(IEnumerable<Product> products)

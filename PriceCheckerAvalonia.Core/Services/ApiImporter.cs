@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.IO.Compression;
 using System.Linq;
 using System.Net.Http;
 using System.Text.Json;
@@ -25,90 +24,29 @@ namespace PriceCheckerAvalonia.Core.Services
             _logger = logger;
         }
 
-        public async Task ImportFromGzipJsonUrlAsync(string url, CancellationToken ct = default)
+        public async Task<int> ImportFromGzipJsonUrlAsync(string url, CancellationToken ct = default)
         {
             _logger.LogInformation("Starting import from {Url}", url);
 
             using var resp = await Http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
             resp.EnsureSuccessStatusCode();
 
-            // Read entire response into memory (so we can try multiple decompression strategies)
             await using var responseStream = await resp.Content.ReadAsStreamAsync(ct);
-            using var ms = new MemoryStream();
-            await responseStream.CopyToAsync(ms, ct);
-            ms.Position = 0;
-
-            var options = new JsonSerializerOptions
-            {
-                PropertyNameCaseInsensitive = true
-            };
-
-            RootDto? root = null;
-
-            // 1) Try open as ZIP archive (some providers return .gz which is actually a ZIP)
+            RootDto? root;
             try
             {
-                ms.Position = 0;
-                using var zip = new ZipArchive(ms, ZipArchiveMode.Read, leaveOpen: true);
-                if (zip.Entries.Count > 0)
-                {
-                    var entry = zip.Entries.FirstOrDefault(e => e.FullName.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
-                                ?? zip.Entries.First();
-                    using var entryStream = entry.Open();
-                    root = await JsonSerializer.DeserializeAsync<RootDto>(entryStream, options, ct);
-                }
-            }
-            catch (InvalidDataException)
-            {
-                // not a zip
-                _logger.LogDebug("Response is not a ZIP archive");
+                root = await GzipJsonReader.DeserializeAsync<RootDto>(responseStream, ct);
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "Failed to read response as ZIP archive");
-            }
-
-            // 2) If not ZIP, try GZip decompression
-            if (root == null)
-            {
-                try
-                {
-                    ms.Position = 0;
-                    using var gz = new GZipStream(ms, CompressionMode.Decompress, leaveOpen: true);
-                    using var decompressed = new MemoryStream();
-                    await gz.CopyToAsync(decompressed, ct);
-                    decompressed.Position = 0;
-                    root = await JsonSerializer.DeserializeAsync<RootDto>(decompressed, options, ct);
-                }
-                catch (InvalidDataException)
-                {
-                    _logger.LogDebug("Response is not a valid GZip stream");
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogWarning(ex, "Failed to decompress GZip stream");
-                }
-            }
-
-            // 3) Fallback: try raw JSON
-            if (root == null)
-            {
-                try
-                {
-                    ms.Position = 0;
-                    root = await JsonSerializer.DeserializeAsync<RootDto>(ms, options, ct);
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "Failed to deserialize JSON from {Url}", url);
-                    throw;
-                }
+                _logger.LogError(ex, "Failed to deserialize JSON from {Url}", url);
+                throw;
             }
 
             if (root?.Products == null || root.Products.Count == 0)
             {
                 _logger.LogInformation("No products found in feed {Url}", url);
-                return;
+                return 0;
             }
 
             var imagesDir = Path.Combine(Environment.CurrentDirectory, "images");
@@ -167,6 +105,8 @@ namespace PriceCheckerAvalonia.Core.Services
             {
                 _logger.LogInformation("No valid products to import from {Url}", url);
             }
+
+            return products.Count;
         }
 
         public async Task<IEnumerable<Product>> LoadProductsFromJsonAsync(string path)
