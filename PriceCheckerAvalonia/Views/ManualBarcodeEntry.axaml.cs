@@ -75,9 +75,9 @@ public partial class ManualBarcodeEntry : UserControl
 
         panel.Children.Clear();
         AddKeyboardRow(panel, "1234567890");
-        AddKeyboardRow(panel, _isUkrainian ? "������������" : "qwertyuiop");
-        AddKeyboardRow(panel, _isUkrainian ? "���������" : "asdfghjkl");
-        AddKeyboardRow(panel, _isUkrainian ? "���������" : "zxcvbnm");
+        AddKeyboardRow(panel, _isUkrainian ? "йцукенгшщзхї" : "qwertyuiop");
+        AddKeyboardRow(panel, _isUkrainian ? "фівапролджє" : "asdfghjkl");
+        AddKeyboardRow(panel, _isUkrainian ? "ячсмитьбю" : "zxcvbnm");
 
         var actions = new StackPanel
         {
@@ -86,10 +86,10 @@ public partial class ManualBarcodeEntry : UserControl
             Spacing = 8
         };
         actions.Children.Add(CreateActionKey(_isUkrainian ? "UA" : "EN", ToggleLanguage, 90));
-        actions.Children.Add(CreateActionKey("�����", () => InsertText(" "), 170));
+        actions.Children.Add(CreateActionKey("Пробіл", () => InsertText(" "), 170));
         actions.Children.Add(CreateActionKey("-", () => InsertText("-"), 70));
-        actions.Children.Add(CreateActionKey("?", Backspace, 100));
-        actions.Children.Add(CreateActionKey("��������", Clear, 140));
+        actions.Children.Add(CreateActionKey("⌫", Backspace, 100));
+        actions.Children.Add(CreateActionKey("Очистити", Clear, 140));
         panel.Children.Add(actions);
     }
 
