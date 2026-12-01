@@ -1,4 +1,4 @@
-using System;
+п»їusing System;
 using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
@@ -37,7 +37,7 @@ namespace PriceCheckerAvalonia.Views
             {
                 var status = vm.PrintStatus ?? string.Empty;
                 // exact match used in ViewModel on success
-                if (status == "Цінники успішно відправлено на друк.")
+                if (status == "ЦіпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅ.")
                 {
                     if (TopLevel.GetTopLevel(this) is MainWindow mainWindow)
                     {

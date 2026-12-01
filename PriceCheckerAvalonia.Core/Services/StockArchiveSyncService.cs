@@ -1,4 +1,4 @@
-using System;
+п»їusing System;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -29,7 +29,7 @@ public sealed class StockArchiveSyncService
     public async Task<(int ReceivedCount, int ChangedCount)> SyncAsync(int shopId, CancellationToken cancellationToken = default)
     {
         if (shopId <= 0)
-            throw new InvalidOperationException("Спочатку виберіть магазин у налаштуваннях.");
+            throw new InvalidOperationException("пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ.");
 
         var url = $"https://storge.almi.odesa.ua/pricechecker/menu/StockAndPrice_{shopId}.json.gz";
         using var response = await Http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
@@ -38,14 +38,14 @@ public sealed class StockArchiveSyncService
         await using var responseStream = await response.Content.ReadAsStreamAsync(cancellationToken);
         var root = await GzipJsonReader.DeserializeAsync<StockArchiveRoot>(responseStream, cancellationToken);
 
-        var sourceRecords = root?.Products ?? throw new InvalidDataException("Архів не містить масиву products.");
+        var sourceRecords = root?.Products ?? throw new InvalidDataException("пїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ products.");
         var records = sourceRecords
             .Where(item => item.Article > 0)
             .Select(ParseRecord)
             .ToList();
 
         if (records.Count == 0 && sourceRecords.Count > 0)
-            throw new InvalidDataException("В архіві не знайдено коректних записів залишків.");
+            throw new InvalidDataException("пїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ.");
 
         var changedCount = _localDb.UpsertStockRecords(records);
         return (records.Count, changedCount);
@@ -61,7 +61,7 @@ public sealed class StockArchiveSyncService
                 out var lastModified))
         {
             throw new InvalidDataException(
-                $"Некоректний LastModified для article {item.Article}: '{item.LastModified}'.");
+                $"пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ LastModified пїЅпїЅпїЅ article {item.Article}: '{item.LastModified}'.");
         }
 
         return new StockArchiveRecord

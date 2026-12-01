@@ -1,5 +1,11 @@
 <Project>
   <PropertyGroup>
     <CodePage>65001</CodePage>
+    <MSBUILDDEBUGENGINELOGFILE></MSBUILDDEBUGENGINELOGFILE>
   </PropertyGroup>
+
+  <!-- Force UTF-8 encoding for .NET 8+ compilation -->
+  <ItemGroup>
+    <CompilerVisibleProperty Include="CodePage" />
+  </ItemGroup>
 </Project>

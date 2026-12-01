@@ -1,4 +1,4 @@
-namespace PriceCheckerAvalonia.Core.Services;
+﻿namespace PriceCheckerAvalonia.Core.Services;
 
 public sealed class TaskRunHistoryEntry
 {

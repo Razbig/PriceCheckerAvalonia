@@ -1,4 +1,4 @@
-namespace PriceCheckerAvalonia.Model
+﻿namespace PriceCheckerAvalonia.Model
 {
     public class Store
     {

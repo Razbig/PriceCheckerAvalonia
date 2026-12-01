@@ -1,4 +1,4 @@
-using System.Net.Http.Headers;
+п»їusing System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using System;
@@ -112,11 +112,11 @@ public sealed class MediaContentService
         try
         {
             var logFile = GetDiagnosticLogPath();
-            return File.Exists(logFile) ? File.ReadAllText(logFile) : "Лог поки порожній.";
+            return File.Exists(logFile) ? File.ReadAllText(logFile) : "пїЅпїЅпїЅ пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ.";
         }
         catch (Exception ex)
         {
-            return $"Не вдалося прочитати лог: {ex.Message}";
+            return $"пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ: {ex.Message}";
         }
     }
 
@@ -195,9 +195,9 @@ public sealed class MediaContentService
         }
 
         Log($"Media catalog JSON summary: array entries={elements.Length}; object entries={objectCount}; " +
-            $"non-object entries={nonObjectCount}; entries with Код={result.Count}; " +
-            $"missing Код={missingCodeCount}; deleted={deletedCount}; " +
-            $"play-enabled={enabledCount}; active with Код={activeCount}.");
+            $"non-object entries={nonObjectCount}; entries with пїЅпїЅпїЅ={result.Count}; " +
+            $"missing пїЅпїЅпїЅ={missingCodeCount}; deleted={deletedCount}; " +
+            $"play-enabled={enabledCount}; active with пїЅпїЅпїЅ={activeCount}.");
         return result;
     }
 

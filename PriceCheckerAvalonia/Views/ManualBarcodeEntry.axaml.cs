@@ -1,4 +1,4 @@
-using Avalonia;
+п»їusing Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
@@ -75,9 +75,9 @@ public partial class ManualBarcodeEntry : UserControl
 
         panel.Children.Clear();
         AddKeyboardRow(panel, "1234567890");
-        AddKeyboardRow(panel, _isUkrainian ? "йцукенгшщзхї" : "qwertyuiop");
-        AddKeyboardRow(panel, _isUkrainian ? "фівапролджє" : "asdfghjkl");
-        AddKeyboardRow(panel, _isUkrainian ? "ячсмитьбю" : "zxcvbnm");
+        AddKeyboardRow(panel, _isUkrainian ? "пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ" : "qwertyuiop");
+        AddKeyboardRow(panel, _isUkrainian ? "пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ" : "asdfghjkl");
+        AddKeyboardRow(panel, _isUkrainian ? "пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ" : "zxcvbnm");
 
         var actions = new StackPanel
         {
@@ -86,10 +86,10 @@ public partial class ManualBarcodeEntry : UserControl
             Spacing = 8
         };
         actions.Children.Add(CreateActionKey(_isUkrainian ? "UA" : "EN", ToggleLanguage, 90));
-        actions.Children.Add(CreateActionKey("Пробіл", () => InsertText(" "), 170));
+        actions.Children.Add(CreateActionKey("пїЅпїЅпїЅпїЅпїЅ", () => InsertText(" "), 170));
         actions.Children.Add(CreateActionKey("-", () => InsertText("-"), 70));
         actions.Children.Add(CreateActionKey("?", Backspace, 100));
-        actions.Children.Add(CreateActionKey("Очистити", Clear, 140));
+        actions.Children.Add(CreateActionKey("пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ", Clear, 140));
         panel.Children.Add(actions);
     }
 
@@ -205,7 +205,7 @@ public partial class ManualBarcodeEntry : UserControl
         if (string.IsNullOrWhiteSpace(query))
         {
             if (status != null)
-                status.Text = "Введіть назву або штрихкод";
+                status.Text = "пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ";
             if (ReferenceEquals(_searchCancellation, cancellation))
                 _searchCancellation = null;
             cancellation.Dispose();
@@ -215,7 +215,7 @@ public partial class ManualBarcodeEntry : UserControl
         if (_localDb == null)
         {
             if (status != null)
-                status.Text = "Локальна база товарів недоступна";
+                status.Text = "пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ";
             if (ReferenceEquals(_searchCancellation, cancellation))
                 _searchCancellation = null;
             cancellation.Dispose();
@@ -225,7 +225,7 @@ public partial class ManualBarcodeEntry : UserControl
         if (query.Length < 2)
         {
             if (status != null)
-                status.Text = "Введіть щонайменше 2 символи";
+                status.Text = "пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ 2 пїЅпїЅпїЅпїЅпїЅпїЅпїЅ";
             if (ReferenceEquals(_searchCancellation, cancellation))
                 _searchCancellation = null;
             cancellation.Dispose();
@@ -233,7 +233,7 @@ public partial class ManualBarcodeEntry : UserControl
         }
 
         if (status != null)
-            status.Text = "Шукаю…";
+            status.Text = "пїЅпїЅпїЅпїЅпїЅпїЅ";
 
         var acquired = false;
         try
@@ -251,8 +251,8 @@ public partial class ManualBarcodeEntry : UserControl
 
             if (status != null)
                 status.Text = matches.Count == 0
-                    ? "Підходящих товарів не знайдено"
-                    : $"Знайдено товарів: {matches.Count}";
+                    ? "ПіпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ"
+                    : $"пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ: {matches.Count}";
         }
         catch (OperationCanceledException)
         {
@@ -260,7 +260,7 @@ public partial class ManualBarcodeEntry : UserControl
         catch (Exception ex)
         {
             if (!cancellation.IsCancellationRequested && version == Volatile.Read(ref _searchVersion) && status != null)
-                status.Text = $"Помилка пошуку: {ex.Message}";
+                status.Text = $"пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ: {ex.Message}";
         }
         finally
         {
@@ -285,7 +285,7 @@ public partial class ManualBarcodeEntry : UserControl
         };
         var placeholder = new TextBlock
         {
-            Text = "Фото",
+            Text = "пїЅпїЅпїЅпїЅ",
             Foreground = Avalonia.Media.Brushes.Gray,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center
@@ -306,7 +306,7 @@ public partial class ManualBarcodeEntry : UserControl
         });
         details.Children.Add(new TextBlock
         {
-            Text = $"Штрихкод: {product.Barcode}",
+            Text = $"пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: {product.Barcode}",
             FontSize = 14,
             Foreground = Avalonia.Media.Brushes.DimGray
         });
@@ -319,7 +319,7 @@ public partial class ManualBarcodeEntry : UserControl
         {
             prices.Children.Add(new TextBlock
             {
-                Text = $"{product.PriceOld:0.00} грн",
+                Text = $"{product.PriceOld:0.00} пїЅпїЅпїЅ",
                 FontSize = 15,
                 Foreground = Avalonia.Media.Brushes.DimGray,
                 TextDecorations = Avalonia.Media.TextDecorations.Strikethrough,
@@ -328,7 +328,7 @@ public partial class ManualBarcodeEntry : UserControl
         }
         prices.Children.Add(new TextBlock
         {
-            Text = $"{product.Price:0.00} грн",
+            Text = $"{product.Price:0.00} пїЅпїЅпїЅ",
             FontSize = 18,
             FontWeight = Avalonia.Media.FontWeight.Bold,
             Foreground = product.PriceOld > product.Price

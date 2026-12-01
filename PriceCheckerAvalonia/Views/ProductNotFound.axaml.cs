@@ -1,4 +1,4 @@
-using Avalonia;
+п»їusing Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
@@ -8,8 +8,8 @@ namespace PriceCheckerAvalonia.Views;
 public partial class ProductNotFound : UserControl
 {
     public ProductNotFound(
-        string title = "Товар не знайдено",
-        string message = "Спробуйте ще раз або зверніться до співробітника")
+        string title = "пїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ",
+        string message = "пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ")
     {
         InitializeComponent();
         ErrorTitle.Text = title;

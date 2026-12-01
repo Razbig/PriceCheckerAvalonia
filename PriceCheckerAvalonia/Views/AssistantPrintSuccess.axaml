@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+п»ї<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="PriceCheckerAvalonia.Views.AssistantPrintSuccess"
              Width="1200" Height="750">
@@ -24,7 +24,7 @@
             <StackPanel Margin="100,100,100,80" VerticalAlignment="Center" HorizontalAlignment="Center" Width="760">
 
                 <TextBlock x:Name="SuccessTitle"
-                           Text="Цінники успішно відправлено на друк."
+                           Text="ЦіпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅ."
                            FontSize="36"
                            FontFamily="Montserrat"
                            FontWeight="Bold"
@@ -34,7 +34,7 @@
                            Margin="0,0,0,20"/>
 
                 <TextBlock x:Name="SuccessMessage"
-                           Text="Після завершення друку, вийдіть з кабінету асистента"
+                           Text="ПіпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ, пїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ"
                            FontSize="24"
                            FontFamily="Montserrat"
                            FontWeight="Medium"
@@ -59,7 +59,7 @@
                             Padding="0"
                             HorizontalAlignment="Center">
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12">
-                            <TextBlock Text="Вийти"
+                            <TextBlock Text="пїЅпїЅпїЅпїЅпїЅ"
                                        Foreground="White"
                                        FontSize="32"
                                        FontFamily="Montserrat"

@@ -1,0 +1,13 @@
+root = true
+
+[*.cs]
+charset = utf-8-bom
+insert_final_newline = true
+
+[*.axaml]
+charset = utf-8-bom
+insert_final_newline = true
+
+[*.xaml]
+charset = utf-8-bom
+insert_final_newline = true

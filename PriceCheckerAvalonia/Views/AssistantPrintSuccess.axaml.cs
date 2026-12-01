@@ -1,4 +1,4 @@
-using Avalonia.Controls;
+п»їusing Avalonia.Controls;
 using Avalonia.Interactivity;
 
 namespace PriceCheckerAvalonia.Views;
@@ -6,8 +6,8 @@ namespace PriceCheckerAvalonia.Views;
 public partial class AssistantPrintSuccess : UserControl
 {
     public AssistantPrintSuccess() : this(
-        "Цінники успішно відправлено на друк.",
-        "Після завершення друку, вийдіть з кабінету асистента")
+        "ЦіпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅ.",
+        "ПіпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ, пїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ")
     {
     }
 
