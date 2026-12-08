@@ -205,7 +205,7 @@ public partial class ManualBarcodeEntry : UserControl
         if (string.IsNullOrWhiteSpace(query))
         {
             if (status != null)
-                status.Text = "������ ����� ��� ��������";
+                status.Text = "Введіть назву або штрихкод";
             if (ReferenceEquals(_searchCancellation, cancellation))
                 _searchCancellation = null;
             cancellation.Dispose();
@@ -215,7 +215,7 @@ public partial class ManualBarcodeEntry : UserControl
         if (_localDb == null)
         {
             if (status != null)
-                status.Text = "�������� ���� ������ ����������";
+                status.Text = "Локальна база товарів недоступна";
             if (ReferenceEquals(_searchCancellation, cancellation))
                 _searchCancellation = null;
             cancellation.Dispose();
@@ -225,7 +225,7 @@ public partial class ManualBarcodeEntry : UserControl
         if (query.Length < 2)
         {
             if (status != null)
-                status.Text = "������ ���������� 2 �������";
+                status.Text = "Введіть щонайменше 2 символи";
             if (ReferenceEquals(_searchCancellation, cancellation))
                 _searchCancellation = null;
             cancellation.Dispose();
@@ -233,7 +233,7 @@ public partial class ManualBarcodeEntry : UserControl
         }
 
         if (status != null)
-            status.Text = "������";
+            status.Text = "Шукаю…";
 
         var acquired = false;
         try
@@ -251,8 +251,8 @@ public partial class ManualBarcodeEntry : UserControl
 
             if (status != null)
                 status.Text = matches.Count == 0
-                    ? "ϳ�������� ������ �� ��������"
-                    : $"�������� ������: {matches.Count}";
+                    ? "Підходящих товарів не знайдено"
+                    : $"Знайдено товарів: {matches.Count}";
         }
         catch (OperationCanceledException)
         {
@@ -260,7 +260,7 @@ public partial class ManualBarcodeEntry : UserControl
         catch (Exception ex)
         {
             if (!cancellation.IsCancellationRequested && version == Volatile.Read(ref _searchVersion) && status != null)
-                status.Text = $"������� ������: {ex.Message}";
+                status.Text = $"Помилка пошуку: {ex.Message}";
         }
         finally
         {
@@ -285,7 +285,7 @@ public partial class ManualBarcodeEntry : UserControl
         };
         var placeholder = new TextBlock
         {
-            Text = "����",
+            Text = "Фото",
             Foreground = Avalonia.Media.Brushes.Gray,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center
@@ -306,7 +306,7 @@ public partial class ManualBarcodeEntry : UserControl
         });
         details.Children.Add(new TextBlock
         {
-            Text = $"��������: {product.Barcode}",
+            Text = $"Артикул: {product.Article}",
             FontSize = 14,
             Foreground = Avalonia.Media.Brushes.DimGray
         });
@@ -319,7 +319,7 @@ public partial class ManualBarcodeEntry : UserControl
         {
             prices.Children.Add(new TextBlock
             {
-                Text = $"{product.PriceOld:0.00} ���",
+                Text = $"{product.PriceOld:0.00} грн",
                 FontSize = 15,
                 Foreground = Avalonia.Media.Brushes.DimGray,
                 TextDecorations = Avalonia.Media.TextDecorations.Strikethrough,
@@ -328,7 +328,7 @@ public partial class ManualBarcodeEntry : UserControl
         }
         prices.Children.Add(new TextBlock
         {
-            Text = $"{product.Price:0.00} ���",
+            Text = $"{product.Price:0.00} грн",
             FontSize = 18,
             FontWeight = Avalonia.Media.FontWeight.Bold,
             Foreground = product.PriceOld > product.Price

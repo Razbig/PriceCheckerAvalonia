@@ -29,7 +29,7 @@ public sealed class StockArchiveSyncService
     public async Task<(int ReceivedCount, int ChangedCount)> SyncAsync(int shopId, CancellationToken cancellationToken = default)
     {
         if (shopId <= 0)
-            throw new InvalidOperationException("�������� ������� ������� � �������������.");
+            throw new InvalidOperationException("Shop ID must be a positive number.");
 
         var url = $"https://storge.almi.odesa.ua/pricechecker/menu/StockAndPrice_{shopId}.json.gz";
         using var response = await Http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
@@ -38,14 +38,14 @@ public sealed class StockArchiveSyncService
         await using var responseStream = await response.Content.ReadAsStreamAsync(cancellationToken);
         var root = await GzipJsonReader.DeserializeAsync<StockArchiveRoot>(responseStream, cancellationToken);
 
-        var sourceRecords = root?.Products ?? throw new InvalidDataException("����� �� ������ ������ products.");
+        var sourceRecords = root?.Products ?? throw new InvalidDataException("The stock archive does not contain a products list.");
         var records = sourceRecords
             .Where(item => item.Article > 0)
             .Select(ParseRecord)
             .ToList();
 
         if (records.Count == 0 && sourceRecords.Count > 0)
-            throw new InvalidDataException("� ����� �� �������� ��������� ������ �������.");
+            throw new InvalidDataException("The stock archive contains no records with valid stock data.");
 
         var changedCount = _localDb.UpsertStockRecords(records);
         return (records.Count, changedCount);
@@ -61,7 +61,7 @@ public sealed class StockArchiveSyncService
                 out var lastModified))
         {
             throw new InvalidDataException(
-                $"����������� LastModified ��� article {item.Article}: '{item.LastModified}'.");
+                $"Invalid LastModified value for article {item.Article}: '{item.LastModified}'.");
         }
 
         return new StockArchiveRecord

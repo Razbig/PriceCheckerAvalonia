@@ -37,7 +37,7 @@ namespace PriceCheckerAvalonia.Views
             {
                 var status = vm.PrintStatus ?? string.Empty;
                 // exact match used in ViewModel on success
-                if (status == "ֳ����� ������ ���������� �� ����.")
+                if (status == "Цінники успішно відправлено на друк.")
                 {
                     if (TopLevel.GetTopLevel(this) is MainWindow mainWindow)
                     {

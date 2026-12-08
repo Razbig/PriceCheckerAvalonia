@@ -18,11 +18,12 @@ public sealed class MediaContentService
     private const string Password = "PassPriceChecker";
     private const string PosId = "1001";
     private const long MinimumFileSize = 100_000;
-    private const string CodeField = "\u041A\u043E\u0434";
-    private const string DeletedField = "\u041F\u043E\u043C\u0435\u0442\u043A\u0430\u0423\u0434\u0430\u043B\u0435\u043D\u0438\u044F";
-    private const string PlayForPriceCheckerField = "\u0412\u0456\u0434\u0442\u0432\u043E\u0440\u044E\u0432\u0430\u0442\u0438\u041F\u0440\u0430\u0439\u0441\u0447\u0435\u043A\u0435\u0440";
-    private const string ChangedField = "\u0417\u043C\u0456\u043D\u0435\u043D\u043E";
+    private const string CodeField = "Код";
+    private const string DeletedField = "ПометкаУдаления";
+    private const string PlayForPriceCheckerField = "ВідтворюватиПрайсчекер";
+    private const string ChangedField = "Змінено";
     private static readonly object LogLock = new();
+    private static readonly SemaphoreSlim UpdateSemaphore = new(1, 1);
 
     private readonly HttpClient _httpClient;
     private readonly string _mediaDirectory;
@@ -43,65 +44,73 @@ public sealed class MediaContentService
 
     public async Task<IReadOnlyList<string>> UpdateAsync(CancellationToken cancellationToken = default)
     {
-        Directory.CreateDirectory(_mediaDirectory);
-        Log("Media synchronization started.");
-
+        await UpdateSemaphore.WaitAsync(cancellationToken);
         try
         {
-            var catalog = await DownloadCatalogAsync(cancellationToken);
-            Log($"Catalog received: {catalog.Count} records.");
-            if (catalog.Count == 0)
+            Directory.CreateDirectory(_mediaDirectory);
+            Log("Media synchronization started.");
+
+            try
             {
-                var localFiles = GetLocalVideoFiles();
-                Log($"No catalog records were parsed; retaining {localFiles.Count} local video(s).");
-                return localFiles;
-            }
-
-            var activeCodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-            foreach (var item in catalog)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-
-                if (string.IsNullOrWhiteSpace(item.Code))
-                    continue;
-
-                var filePath = Path.Combine(_mediaDirectory, item.Code + ".mp4");
-                var metadataPath = filePath + ".meta";
-                var isActive = !item.Deleted && item.PlayForPriceChecker;
-                if (isActive)
-                    Log($"Active media: {item.Code}, changed: {item.LastChanged}.");
-
-                if (!isActive)
+                var catalog = await DownloadCatalogAsync(cancellationToken);
+                Log($"Catalog received: {catalog.Count} records.");
+                if (catalog.Count == 0)
                 {
-                    DeleteIfExists(filePath);
-                    DeleteIfExists(metadataPath);
-                    continue;
+                    var localFiles = GetLocalVideoFiles();
+                    Log($"No catalog records were parsed; retaining {localFiles.Count} local video(s).");
+                    return localFiles;
                 }
 
-                activeCodes.Add(item.Code);
-                if (!File.Exists(filePath) || !string.Equals(ReadMetadata(metadataPath), item.LastChanged, StringComparison.Ordinal))
-                    await DownloadFileAsync(item.Code, filePath, metadataPath, item.LastChanged, cancellationToken);
-            }
+                var activeCodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-            foreach (var file in Directory.EnumerateFiles(_mediaDirectory, "*.mp4"))
-            {
-                var code = Path.GetFileNameWithoutExtension(file);
-                if (!activeCodes.Contains(code))
+                foreach (var item in catalog)
                 {
-                    DeleteIfExists(file);
-                    DeleteIfExists(file + ".meta");
-                }
-            }
+                    cancellationToken.ThrowIfCancellationRequested();
 
-            var files = GetLocalVideoFiles();
-            Log($"Media synchronization completed. Local videos: {files.Count}.");
-            return files;
+                    if (string.IsNullOrWhiteSpace(item.Code))
+                        continue;
+
+                    var filePath = Path.Combine(_mediaDirectory, item.Code + ".mp4");
+                    var metadataPath = filePath + ".meta";
+                    var isActive = !item.Deleted && item.PlayForPriceChecker;
+                    if (isActive)
+                        Log($"Active media: {item.Code}, changed: {item.LastChanged}.");
+
+                    if (!isActive)
+                    {
+                        DeleteIfExists(filePath);
+                        DeleteIfExists(metadataPath);
+                        continue;
+                    }
+
+                    activeCodes.Add(item.Code);
+                    if (!File.Exists(filePath) || !string.Equals(ReadMetadata(metadataPath), item.LastChanged, StringComparison.Ordinal))
+                        await DownloadFileAsync(item.Code, filePath, metadataPath, item.LastChanged, cancellationToken);
+                }
+
+                foreach (var file in Directory.EnumerateFiles(_mediaDirectory, "*.mp4"))
+                {
+                    var code = Path.GetFileNameWithoutExtension(file);
+                    if (!activeCodes.Contains(code))
+                    {
+                        DeleteIfExists(file);
+                        DeleteIfExists(file + ".meta");
+                    }
+                }
+
+                var files = GetLocalVideoFiles();
+                Log($"Media synchronization completed. Local videos: {files.Count}.");
+                return files;
+            }
+            catch (Exception ex)
+            {
+                Log($"Media synchronization failed: {ex}");
+                throw;
+            }
         }
-        catch (Exception ex)
+        finally
         {
-            Log($"Media synchronization failed: {ex}");
-            throw;
+            UpdateSemaphore.Release();
         }
     }
 
@@ -112,11 +121,11 @@ public sealed class MediaContentService
         try
         {
             var logFile = GetDiagnosticLogPath();
-            return File.Exists(logFile) ? File.ReadAllText(logFile) : "��� ���� �������.";
+            return File.Exists(logFile) ? File.ReadAllText(logFile) : "Лог медіа порожній.";
         }
         catch (Exception ex)
         {
-            return $"�� ������� ��������� ���: {ex.Message}";
+            return $"Не вдалося прочитати лог медіа: {ex.Message}";
         }
     }
 
@@ -195,9 +204,9 @@ public sealed class MediaContentService
         }
 
         Log($"Media catalog JSON summary: array entries={elements.Length}; object entries={objectCount}; " +
-            $"non-object entries={nonObjectCount}; entries with ���={result.Count}; " +
-            $"missing ���={missingCodeCount}; deleted={deletedCount}; " +
-            $"play-enabled={enabledCount}; active with ���={activeCount}.");
+            $"non-object entries={nonObjectCount}; entries with code={result.Count}; " +
+            $"missing code={missingCodeCount}; deleted={deletedCount}; " +
+            $"play-enabled={enabledCount}; active with code={activeCount}.");
         return result;
     }
 

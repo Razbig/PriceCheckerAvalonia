@@ -9,6 +9,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Text.RegularExpressions;
 
 namespace PriceCheckerAvalonia.Views;
 
@@ -20,44 +21,17 @@ public sealed class TaskConsoleWindow : Window
     private readonly ListBox _taskList = new();
     private readonly ListBox _historyList = new();
     private readonly TextBox _details = new();
-    private readonly Button _runButton = new() { Content = "��������� �������" };
-    private readonly Button _runAllButton = new() { Content = "��������� ��" };
+    private readonly Button _runButton = new() { Content = "Запустити задачу" };
+    private readonly Button _runAllButton = new() { Content = "Запустити все" };
     private bool _isRunning;
     private List<TaskRunHistoryEntry> _history = new();
 
     public TaskConsoleWindow(LocalDatabase localDb)
     {
         _localDb = localDb;
-        _tasks =
-        [
-            new TaskDefinition("������ ������", async () =>
-            {
-                var importer = new ApiImporter(_localDb, NullLogger.Instance);
-                var count = await importer.ImportFromGzipJsonUrlAsync(ProductsUrl);
-                return $"������ ���������. ��������� ������: {count}.";
-            }),
-            new TaskDefinition("������������ ��������� (t_bar)", async () =>
-            {
-                var count = await BarSyncHelper.FetchAndUpsertBarsAsync(_localDb);
-                return $"������������ ���������. �������� ������: {count}.";
-            }),
-            new TaskDefinition("������������ ������� � ������", async () =>
-            {
-                var service = new StockArchiveSyncService(_localDb);
-                var result = await service.SyncAsync(_localDb.GetShopId());
-                var latest = _localDb.GetLatestStockLastModified();
-                var latestText = latest?.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) ?? "�";
-                return $"�������� ������: {result.ReceivedCount}. ������: {result.ChangedCount}. ������� LastModified: {latestText}.";
-            }),
-            new TaskDefinition("��������� ���������", async () =>
-            {
-                var service = new PriceCheckerAvalonia.Services.MediaContentService(GetVideoFolder());
-                var files = await service.UpdateAsync();
-                return $"��������� ���������. ��������� ����: {files.Count}.";
-            })
-        ];
+        _tasks = CreateTasks(localDb);
 
-        Title = "������� �������";
+        Title = "Консоль завдань";
         Width = 1050;
         Height = 720;
         MinWidth = 800;
@@ -71,6 +45,55 @@ public sealed class TaskConsoleWindow : Window
         _runAllButton.Click += async (_, _) => await RunAllAsync();
         RefreshHistory();
         RefreshTaskList();
+    }
+
+    public static async Task RunTaskInBackgroundAsync(LocalDatabase localDb, string taskName)
+    {
+        var task = CreateTasks(localDb).FirstOrDefault(candidate => candidate.Name == taskName)
+            ?? throw new ArgumentException($"Unknown task: {taskName}", nameof(taskName));
+
+        var runId = localDb.StartTaskRun(task.Name);
+        try
+        {
+            var result = await task.Execute();
+            localDb.CompleteTaskRun(runId, "Успіх", result);
+        }
+        catch (Exception ex)
+        {
+            localDb.CompleteTaskRun(runId, "Помилка", ex.ToString());
+        }
+    }
+
+    private static List<TaskDefinition> CreateTasks(LocalDatabase localDb)
+    {
+        return
+        [
+            new TaskDefinition("Завдання товарів", async () =>
+            {
+                var importer = new ApiImporter(localDb, NullLogger.Instance);
+                var count = await importer.ImportFromGzipJsonUrlAsync(ProductsUrl);
+                return $"Товари завантажені. Імпортовано товарів: {count}.";
+            }),
+            new TaskDefinition("Синхронізація штрихкодів (t_bar)", async () =>
+            {
+                var count = await BarSyncHelper.FetchAndUpsertBarsAsync(localDb);
+                return $"Синхронізація завершена. Оновлено записів: {count}.";
+            }),
+            new TaskDefinition("Синхронізація залишків у склад", async () =>
+            {
+                var service = new StockArchiveSyncService(localDb);
+                var result = await service.SyncAsync(localDb.GetShopId());
+                var latest = localDb.GetLatestStockLastModified();
+                var latestText = latest?.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) ?? "Н/A";
+                return $"Одержано записів: {result.ReceivedCount}. Змінено: {result.ChangedCount}. Останній LastModified: {latestText}.";
+            }),
+            new TaskDefinition("Оновити розповсюджувачі", async () =>
+            {
+                var service = new PriceCheckerAvalonia.Services.MediaContentService(GetVideoFolder());
+                var files = await service.UpdateAsync();
+                return $"Розповсюджувачі оновлені. Завантажено файлів: {files.Count}.";
+            })
+        ];
     }
 
     private Control CreateContent()
@@ -89,7 +112,7 @@ public sealed class TaskConsoleWindow : Window
 
         var title = new TextBlock
         {
-            Text = "������� �������",
+            Text = "Консоль завдань",
             FontSize = 26,
             FontWeight = Avalonia.Media.FontWeight.Bold,
             Margin = new Thickness(0, 0, 0, 12)
@@ -106,7 +129,7 @@ public sealed class TaskConsoleWindow : Window
         commands.Children.Add(_runButton);
         commands.Children.Add(_runAllButton);
 
-        var refreshButton = new Button { Content = "������� ������" };
+        var refreshButton = new Button { Content = "Оновити дані" };
         refreshButton.Click += (_, _) =>
         {
             RefreshHistory();
@@ -114,7 +137,7 @@ public sealed class TaskConsoleWindow : Window
         };
         commands.Children.Add(refreshButton);
 
-        var mediaLogButton = new Button { Content = "������ ����" };
+        var mediaLogButton = new Button { Content = "Лог медіа" };
         mediaLogButton.Click += (_, _) => ShowMediaLog();
         commands.Children.Add(mediaLogButton);
 
@@ -131,11 +154,11 @@ public sealed class TaskConsoleWindow : Window
             ColumnSpacing = 12
         };
 
-        var taskPanel = CreateListPanel("������� ��������", _taskList);
+        var taskPanel = CreateListPanel("Список завдань", _taskList);
         lists.Children.Add(taskPanel);
         Grid.SetColumn(taskPanel, 0);
 
-        var historyPanel = CreateListPanel("������ �������", _historyList);
+        var historyPanel = CreateListPanel("Історія виконання", _historyList);
         lists.Children.Add(historyPanel);
         Grid.SetColumn(historyPanel, 1);
 
@@ -223,17 +246,17 @@ public sealed class TaskConsoleWindow : Window
     private async Task ExecuteTaskAsync(TaskDefinition task)
     {
         var runId = _localDb.StartTaskRun(task.Name);
-        _details.Text = $"{task.Name}{Environment.NewLine}������: ����������";
+        _details.Text = $"{task.Name}{Environment.NewLine}Статус: виконується";
         RefreshTaskList();
 
         try
         {
             var result = await task.Execute();
-            _localDb.CompleteTaskRun(runId, "������", result);
+            _localDb.CompleteTaskRun(runId, "Успіх", result);
         }
         catch (Exception ex)
         {
-            _localDb.CompleteTaskRun(runId, "�������", ex.ToString());
+            _localDb.CompleteTaskRun(runId, "Помилка", ex.ToString());
         }
 
         RefreshHistory();
@@ -259,7 +282,7 @@ public sealed class TaskConsoleWindow : Window
         _taskList.ItemsSource = _tasks.Select(task =>
         {
             if (!latestByName.TryGetValue(task.Name, out var latest))
-                return $"{task.Name}  |  �� �� �����������";
+                return $"{task.Name}  |  Ще не запускалось";
 
             return $"{task.Name}  |  {latest.Status}  |  {FormatDate(latest.StartedAt)}";
         }).ToArray();
@@ -278,7 +301,7 @@ public sealed class TaskConsoleWindow : Window
             .ToArray();
 
         if (_history.Count == 0)
-            _details.Text = "������ ������� ���� �������. ������� �������� �� �������� ���������� �������.";
+            _details.Text = "Історія запусків пуста. Спочатку виберіть і запустіть завдання.";
         else if (_historyList.SelectedIndex < 0)
             _historyList.SelectedIndex = 0;
     }
@@ -290,11 +313,11 @@ public sealed class TaskConsoleWindow : Window
             return;
 
         var entry = _history[index];
-        _details.Text = $"��������: {entry.TaskName}{Environment.NewLine}" +
-                        $"������: {entry.Status}{Environment.NewLine}" +
-                        $"�������: {FormatDate(entry.StartedAt)}{Environment.NewLine}" +
-                        $"����������: {(string.IsNullOrEmpty(entry.FinishedAt) ? "�" : FormatDate(entry.FinishedAt))}{Environment.NewLine}{Environment.NewLine}" +
-                        entry.Details;
+        _details.Text = $"Завдання: {entry.TaskName}{Environment.NewLine}" +
+                        $"Статус: {entry.Status}{Environment.NewLine}" +
+                        $"Розпочато: {FormatDate(entry.StartedAt)}{Environment.NewLine}" +
+                        $"Завершено: {(string.IsNullOrEmpty(entry.FinishedAt) ? "–" : FormatDate(entry.FinishedAt))}{Environment.NewLine}{Environment.NewLine}" +
+                        SanitizeText(entry.Details);
     }
 
     private void ShowMediaLog()
@@ -302,18 +325,23 @@ public sealed class TaskConsoleWindow : Window
         try
         {
             var path = PriceCheckerAvalonia.Services.MediaContentService.GetDiagnosticLogPath();
-            var contents = File.Exists(path) ? File.ReadAllText(path) : "���� ������� �� �� ��������.";
-            _details.Text = $"����: {path}{Environment.NewLine}{Environment.NewLine}{contents}";
+            var contents = File.Exists(path) ? File.ReadAllText(path) : "Файл журналу не знайдено.";
+            _details.Text = SanitizeText($"Путь: {path}{Environment.NewLine}{Environment.NewLine}{contents}");
         }
         catch (Exception ex)
         {
-            _details.Text = $"�� ������� ��������� ������ ����: {ex.Message}";
+            _details.Text = SanitizeText($"Не вдалося прочитати журнал: {ex.Message}");
         }
     }
 
     private void UpdateRunButton()
     {
         _runButton.IsEnabled = !_isRunning && _taskList.SelectedIndex >= 0;
+    }
+
+    private static string SanitizeText(string text)
+    {
+        return Regex.Replace(text, "\uFFFD+", "[пошкоджений текст]");
     }
 
     private static string FormatDate(string value)

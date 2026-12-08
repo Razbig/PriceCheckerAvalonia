@@ -9,6 +9,7 @@ using Avalonia.Platform;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using LibVLCSharp.Shared;
+using PriceCheckerAvalonia.Controls;
 using PriceCheckerAvalonia.ViewModels;
 using PriceCheckerAvalonia.Views;
 using PriceCheckerAvalonia.Services;
@@ -54,6 +55,9 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        var snowfall = new SnowfallControl();
+        Grid.SetRowSpan(snowfall, 2);
+        MainRootGrid.Children.Insert(0, snowfall);
         ManualBarcodeButton.Click += ManualBarcode_Click;
 
         // PreviewKeyDown → Tunnel KeyDown в Avalonia

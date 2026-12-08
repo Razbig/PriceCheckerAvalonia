@@ -12,6 +12,7 @@ namespace PriceCheckerAvalonia
     {
         public LocalDatabase? LocalDb { get; private set; }
         public PriceCheckerAvalonia.Services.UpdateService? UpdateService { get; private set; }
+        private PriceCheckerAvalonia.Services.BackgroundTaskScheduler? _backgroundTaskScheduler;
 
         public override void Initialize()
         {
@@ -71,6 +72,15 @@ namespace PriceCheckerAvalonia
             }
 
             base.OnFrameworkInitializationCompleted();
+
+            if (LocalDb != null)
+            {
+                _backgroundTaskScheduler = new PriceCheckerAvalonia.Services.BackgroundTaskScheduler(LocalDb);
+                _backgroundTaskScheduler.Start();
+
+                if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktopLifetime)
+                    desktopLifetime.Exit += (_, _) => _backgroundTaskScheduler?.Dispose();
+            }
         }
 
         private async System.Threading.Tasks.Task CheckForUpdatesAtStartupAsync()

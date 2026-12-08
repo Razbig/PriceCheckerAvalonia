@@ -6,8 +6,8 @@ namespace PriceCheckerAvalonia.Views;
 public partial class AssistantPrintSuccess : UserControl
 {
     public AssistantPrintSuccess() : this(
-        "ֳ����� ������ ���������� �� ����.",
-        "ϳ��� ���������� �����, ������ � ������� ���������")
+        "Цінники успішно відправлено на друк.",
+        "Заберіть цінники після друку.")
     {
     }
 

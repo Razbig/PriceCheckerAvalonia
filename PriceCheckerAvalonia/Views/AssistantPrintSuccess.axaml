@@ -24,7 +24,7 @@
             <StackPanel Margin="100,100,100,80" VerticalAlignment="Center" HorizontalAlignment="Center" Width="760">
 
                 <TextBlock x:Name="SuccessTitle"
-                           Text="ֳ����� ������ ���������� �� ����."
+                            Text="Цінники успішно відправлено на друк."
                            FontSize="36"
                            FontFamily="Montserrat"
                            FontWeight="Bold"
@@ -34,7 +34,7 @@
                            Margin="0,0,0,20"/>
 
                 <TextBlock x:Name="SuccessMessage"
-                           Text="ϳ��� ���������� �����, ������ � ������� ���������"
+                            Text="Заберіть цінники після друку."
                            FontSize="24"
                            FontFamily="Montserrat"
                            FontWeight="Medium"
@@ -59,7 +59,7 @@
                             Padding="0"
                             HorizontalAlignment="Center">
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12">
-                            <TextBlock Text="�����"
+                            <TextBlock Text="Готово"
                                        Foreground="White"
                                        FontSize="32"
                                        FontFamily="Montserrat"

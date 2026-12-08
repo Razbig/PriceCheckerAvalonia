@@ -338,7 +338,7 @@ namespace PriceCheckerAvalonia.Core.Services
         SELECT
             p.id AS Id,
             tb.id_article AS Article,
-            p.barcode AS Barcode,
+            tb.bar AS Barcode,
             p.name AS Name,
             tb.price AS Price,
             p.price AS PriceOld,
@@ -382,7 +382,7 @@ namespace PriceCheckerAvalonia.Core.Services
                 SELECT
                     p.id AS Id,
                     tb.id_article AS Article,
-                    p.barcode AS Barcode,
+                    COALESCE(tb.bar, '') AS Barcode,
                     p.name AS Name,
                     COALESCE(tb.price, p.price) AS Price,
                     p.price AS PriceOld,
