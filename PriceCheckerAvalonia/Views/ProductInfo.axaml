@@ -52,7 +52,7 @@
                             </Grid.ColumnDefinitions>
 
                             <!-- Зображення -->
-                            <Border Width="340" Height="300" CornerRadius="16" Background="#F8F8F8">
+                            <Border Width="340" Height="300" CornerRadius="16" Background="White">
                                 <Image x:Name="ProductImage"
                                        Source="/Assets/Kopiyka_logo.png"
                                        Stretch="Uniform"
