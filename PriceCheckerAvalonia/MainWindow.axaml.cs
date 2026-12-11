@@ -50,14 +50,16 @@ public partial class MainWindow : Window
     private IntPtr _xDisplay;
     private UIntPtr _xRootWindow;
     private bool _linuxMouseDetectionUnavailableLogged;
+    private readonly SnowfallControl _snowfall;
     private readonly bool[] _linuxKeyStates = new bool[256];
 
     public MainWindow()
     {
         InitializeComponent();
-        var snowfall = new SnowfallControl();
-        Grid.SetRowSpan(snowfall, 2);
-        MainRootGrid.Children.Insert(0, snowfall);
+        _snowfall = new SnowfallControl();
+        Grid.SetRowSpan(_snowfall, 2);
+        _snowfall.ZIndex = 6;
+        MainRootGrid.Children.Insert(0, _snowfall);
         ManualBarcodeButton.Click += ManualBarcode_Click;
 
         // PreviewKeyDown → Tunnel KeyDown в Avalonia
@@ -909,7 +911,17 @@ public partial class MainWindow : Window
         {
             var bmp = new RenderTargetBitmap(
                 new PixelSize((int)width, (int)height));
-            bmp.Render(MainRootGrid);
+
+            _snowfall.IsVisible = false;
+            try
+            {
+                bmp.Render(MainRootGrid);
+            }
+            finally
+            {
+                _snowfall.IsVisible = true;
+            }
+
             BlurredSnapshot.Source = bmp;
         }
     }

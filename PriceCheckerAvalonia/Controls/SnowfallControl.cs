@@ -128,7 +128,7 @@ public sealed class SnowfallControl : Control
             {
                 X = Random.Shared.NextDouble() * Bounds.Width,
                 Y = Random.Shared.NextDouble() * Bounds.Height,
-                Radius = 4 + Random.Shared.NextDouble() * 5.5,
+                Radius = 12 + Random.Shared.NextDouble() * 12,
                 Speed = 24 + Random.Shared.NextDouble() * 50,
                 Drift = -14 + Random.Shared.NextDouble() * 28,
                 Rotation = Random.Shared.NextDouble() * Math.PI * 2,

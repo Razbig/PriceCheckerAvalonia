@@ -75,7 +75,7 @@ public partial class Settings : UserControl
         _vm = new SettingsViewModel(coreDb);
         DataContext = _vm;
 
-        _ = _vm.LoadStoresFromRemoteAsync();
+        _ = _vm.InitializeAsync();
     }
 
     private void InitializeComponent()

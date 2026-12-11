@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Data;
 using System.Globalization;
+using System.Threading;
 using Dapper;
 using Microsoft.Data.Sqlite;
 using PriceCheckerAvalonia.Core.Model;
@@ -11,6 +12,7 @@ namespace PriceCheckerAvalonia.Core.Services
     public class LocalDatabase
     {
         private readonly string _connectionString;
+        private static readonly object WriteGate = new();
 
         public LocalDatabase(string dbPath)
         {
@@ -18,13 +20,20 @@ namespace PriceCheckerAvalonia.Core.Services
             {
                 DataSource = dbPath,
                 Mode = SqliteOpenMode.ReadWriteCreate,
-                Cache = SqliteCacheMode.Shared
+                Cache = SqliteCacheMode.Private,
+                DefaultTimeout = 30,
+                Pooling = false
             };
             _connectionString = connectionStringBuilder.ToString();
             InitializeSchema();
         }
 
         public void UpsertStores(IEnumerable<Store> stores)
+        {
+            ExecuteWriteRetry(() => UpsertStoresCore(stores));
+        }
+
+        private void UpsertStoresCore(IEnumerable<Store> stores)
         {
             using var conn = OpenConnection();
             conn.Open();
@@ -60,9 +69,12 @@ namespace PriceCheckerAvalonia.Core.Services
 
         public long StartTaskRun(string taskName)
         {
-            using var conn = OpenConnection();
-            conn.Open();
-            conn.Execute("""
+            long runId = 0;
+            ExecuteWriteRetry(() =>
+            {
+                using var conn = OpenConnection();
+                conn.Open();
+                conn.Execute("""
                 INSERT INTO task_runs (task_name, started_at, status, details)
                 VALUES (@TaskName, @StartedAt, 'Виконується', 'Завдання запущено');
             """, new
@@ -71,13 +83,17 @@ namespace PriceCheckerAvalonia.Core.Services
                 StartedAt = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture)
             });
 
-            return conn.ExecuteScalar<long>("SELECT last_insert_rowid();");
+                runId = conn.ExecuteScalar<long>("SELECT last_insert_rowid();");
+            });
+            return runId;
         }
 
         public void CompleteTaskRun(long id, string status, string details)
         {
-            using var conn = OpenConnection();
-            conn.Execute("""
+            ExecuteWriteRetry(() =>
+            {
+                using var conn = OpenConnection();
+                conn.Execute("""
                 UPDATE task_runs
                 SET finished_at = @FinishedAt, status = @Status, details = @Details
                 WHERE id = @Id;
@@ -86,7 +102,8 @@ namespace PriceCheckerAvalonia.Core.Services
                 Id = id,
                 FinishedAt = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture),
                 Status = status,
-                Details = details
+                    Details = details
+                });
             });
         }
 
@@ -104,8 +121,10 @@ namespace PriceCheckerAvalonia.Core.Services
 
         public void MarkInterruptedTaskRuns()
         {
-            using var conn = OpenConnection();
-            conn.Execute("""
+            ExecuteWriteRetry(() =>
+            {
+                using var conn = OpenConnection();
+                conn.Execute("""
                 UPDATE task_runs
                 SET finished_at = @FinishedAt,
                     status = 'Перервано',
@@ -113,7 +132,8 @@ namespace PriceCheckerAvalonia.Core.Services
                 WHERE status = 'Виконується';
             """, new
             {
-                FinishedAt = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture)
+                    FinishedAt = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture)
+                });
             });
         }
 
@@ -319,7 +339,12 @@ namespace PriceCheckerAvalonia.Core.Services
         }
 
         public SqliteConnection OpenConnection()
-            => new SqliteConnection(_connectionString);
+        {
+            var conn = new SqliteConnection(_connectionString);
+            conn.Open();
+            conn.Execute("PRAGMA busy_timeout=30000;");
+            return conn;
+        }
 
         public Product? FindByBarcode(string barcode)
         {
@@ -376,9 +401,11 @@ namespace PriceCheckerAvalonia.Core.Services
 
             var ftsQuery = string.Join(" AND ", terms.Select(term => $"\"{term.Replace("\"", "\"\"")}\"*"));
             var barcodePattern = EscapeLikePattern(query) + "%";
-            using var conn = OpenConnection();
+            return ExecuteReadRetry(() =>
+            {
+                using var conn = OpenConnection();
 
-            var products = conn.Query<Product>("""
+                var products = conn.Query<Product>("""
                 SELECT
                     p.id AS Id,
                     tb.id_article AS Article,
@@ -432,10 +459,30 @@ namespace PriceCheckerAvalonia.Core.Services
                 FtsQuery = ftsQuery,
                 BarcodePattern = barcodePattern,
                 Limit = Math.Clamp(limit, 1, 100)
-            }).AsList();
+                    }).AsList();
 
-            return products.Select(ApplyPromotion).Where(product => product != null).Cast<Product>().ToList();
-        }
+                    return products.Select(ApplyPromotion).Where(product => product != null).Cast<Product>().ToList();
+                });
+            }
+
+            private static List<Product> ExecuteReadRetry(Func<List<Product>> action)
+            {
+                for (var attempt = 0; attempt < 10; attempt++)
+                {
+                    try
+                    {
+                        return action();
+                    }
+                    catch (SqliteException ex) when (
+                        ex.SqliteErrorCode == 5 || ex.SqliteErrorCode == 6)
+                    {
+                        if (attempt == 9) throw;
+                        Thread.Sleep(50 * (attempt + 1));
+                    }
+                }
+
+                throw new InvalidOperationException("Не вдалося виконати читання після повторних спроб.");
+            }
 
         private static string EscapeLikePattern(string value)
             => value.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
@@ -481,11 +528,35 @@ namespace PriceCheckerAvalonia.Core.Services
 
         public void SetSetting(string key, string value)
         {
-            using var conn = OpenConnection();
-            conn.Execute("""
-                INSERT INTO sync_meta(key, value) VALUES(@key, @val)
-                ON CONFLICT(key) DO UPDATE SET value = excluded.value
-            """, new { key, val = value });
+            ExecuteWriteRetry(() =>
+            {
+                using var conn = OpenConnection();
+                conn.Execute("""
+                    INSERT INTO sync_meta(key, value) VALUES(@key, @val)
+                    ON CONFLICT(key) DO UPDATE SET value = excluded.value
+                """, new { key, val = value });
+            });
+        }
+
+        private static void ExecuteWriteRetry(Action action)
+        {
+            lock (WriteGate)
+            {
+                for (var attempt = 0; attempt < 10; attempt++)
+                {
+                    try
+                    {
+                        action();
+                        return;
+                    }
+                    catch (SqliteException ex) when (
+                        ex.SqliteErrorCode == 5 || ex.SqliteErrorCode == 6)
+                    {
+                        if (attempt == 9) throw;
+                        Thread.Sleep(50 * (attempt + 1));
+                    }
+                }
+            }
         }
 
         // Convenience helpers
@@ -512,66 +583,85 @@ namespace PriceCheckerAvalonia.Core.Services
 
         public void SetShop(int id, string name)
         {
-            SetSetting("shop_id", id.ToString());
-            SetSetting("shop_name", name);
+            ExecuteWriteRetry(() =>
+            {
+                using var conn = OpenConnection();
+                using var tx = conn.BeginTransaction();
+                conn.Execute("""
+                    INSERT INTO sync_meta(key, value) VALUES('shop_id', @id)
+                    ON CONFLICT(key) DO UPDATE SET value = excluded.value
+                """, new { id = id.ToString(CultureInfo.InvariantCulture) }, tx);
+                conn.Execute("""
+                    INSERT INTO sync_meta(key, value) VALUES('shop_name', @name)
+                    ON CONFLICT(key) DO UPDATE SET value = excluded.value
+                """, new { name }, tx);
+                tx.Commit();
+            });
         }
 
         public void SetLastSyncTime(DateTime time)
         {
-            using var conn = OpenConnection();
-            conn.Execute("""
-                INSERT INTO sync_meta(key, value) VALUES('last_sync', @val)
-                ON CONFLICT(key) DO UPDATE SET value = excluded.value
-            """, new { val = time.ToString("O") });
+            ExecuteWriteRetry(() =>
+            {
+                using var conn = OpenConnection();
+                conn.Execute("""
+                    INSERT INTO sync_meta(key, value) VALUES('last_sync', @val)
+                    ON CONFLICT(key) DO UPDATE SET value = excluded.value
+                """, new { val = time.ToString("O") });
+            });
         }
 
         public int UpsertStockRecords(IEnumerable<StockArchiveRecord> records)
         {
-            using var conn = OpenConnection();
-            conn.Open();
-            using var tx = conn.BeginTransaction();
             var changedCount = 0;
-
-            try
+            ExecuteWriteRetry(() =>
             {
-                foreach (var record in records)
+                using var conn = OpenConnection();
+                conn.Open();
+                using var tx = conn.BeginTransaction();
+
+                try
                 {
-                    var lastModified = record.LastModified.ToString("O", CultureInfo.InvariantCulture);
-                    var changed = conn.Execute("""
-                        INSERT INTO stock_archive (article, quantity, last_modified)
-                        VALUES (@Article, @Quantity, @LastModified)
-                        ON CONFLICT(article) DO UPDATE SET
-                            quantity = excluded.quantity,
-                            last_modified = excluded.last_modified
-                        WHERE stock_archive.quantity <> excluded.quantity
-                           OR stock_archive.last_modified <> excluded.last_modified;
-                    """, new
+                    foreach (var record in records)
                     {
-                        record.Article,
-                        record.Quantity,
-                        LastModified = lastModified
-                    }, tx);
+                        var lastModified = record.LastModified.ToString("O", CultureInfo.InvariantCulture);
+                        var changed = conn.Execute("""
+                            INSERT INTO stock_archive (article, quantity, last_modified)
+                            VALUES (@Article, @Quantity, @LastModified)
+                            ON CONFLICT(article) DO UPDATE SET
+                                quantity = excluded.quantity,
+                                last_modified = excluded.last_modified
+                            WHERE stock_archive.quantity <> excluded.quantity
+                               OR stock_archive.last_modified <> excluded.last_modified;
+                        """, new
+                        {
+                            record.Article,
+                            record.Quantity,
+                            LastModified = lastModified
+                        }, tx);
 
-                    changedCount += changed;
-                    conn.Execute("""
-                        UPDATE products
-                        SET stock_qty = @Quantity
-                        WHERE barcode = @ArticleCode;
-                    """, new
-                    {
-                        record.Quantity,
-                        ArticleCode = record.Article.ToString(CultureInfo.InvariantCulture)
-                    }, tx);
+                        changedCount += changed;
+                        conn.Execute("""
+                            UPDATE products
+                            SET stock_qty = @Quantity
+                            WHERE barcode = @ArticleCode;
+                        """, new
+                        {
+                            record.Quantity,
+                            ArticleCode = record.Article.ToString(CultureInfo.InvariantCulture)
+                        }, tx);
+                    }
+
+                    tx.Commit();
                 }
+                catch
+                {
+                    tx.Rollback();
+                    throw;
+                }
+            });
 
-                tx.Commit();
-                return changedCount;
-            }
-            catch
-            {
-                tx.Rollback();
-                throw;
-            }
+            return changedCount;
         }
 
         public DateTime? GetLatestStockLastModified()
@@ -601,6 +691,11 @@ namespace PriceCheckerAvalonia.Core.Services
         }
 
         public void UpsertProducts(IEnumerable<Product> products)
+        {
+            ExecuteWriteRetry(() => UpsertProductsCore(products));
+        }
+
+        private void UpsertProductsCore(IEnumerable<Product> products)
         {
             using var conn = OpenConnection();
             conn.Open();
@@ -652,6 +747,11 @@ namespace PriceCheckerAvalonia.Core.Services
         }
 
         public void UpsertBars(IEnumerable<t_bar> bars)
+        {
+            ExecuteWriteRetry(() => UpsertBarsCore(bars));
+        }
+
+        private void UpsertBarsCore(IEnumerable<t_bar> bars)
         {
             using var conn = OpenConnection();
             conn.Open();
