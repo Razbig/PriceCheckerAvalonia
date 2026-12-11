@@ -9,10 +9,10 @@
             <StackPanel Orientation="Vertical"
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center"
-                        MaxWidth="1222">
+                        Width="1222">
 
                 <!-- Головна картка -->
-                <Border Height="700"
+                <Border Width="1222" Height="700"
                         BorderBrush="#DFF4FF"
                         BorderThickness="1"
                         CornerRadius="20"
@@ -67,52 +67,76 @@
                                            Text="Сир Galbani Mascarpone 80% свіжих вершків 250г"
                                            FontFamily="Montserrat"
                                            FontWeight="Bold"
-                                           FontSize="28"
+                                           FontSize="32"
                                            Foreground="#202123"
                                            TextWrapping="Wrap"
-                                           LineHeight="34"
+                                           LineHeight="39"
                                            Margin="0,0,0,12"/>
 
-                                <TextBlock x:Name="ProductArticle"
-                                           Text="артикул: 33163 / в наявності 25 кг."
-                                           FontFamily="Montserrat"
-                                           FontSize="15"
-                                           Foreground="#939392"
-                                           Margin="0,0,0,20"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,20" Spacing="4">
+                                    <TextBlock x:Name="ProductArticle"
+                                               Text="артикул: 33163 /"
+                                               FontFamily="Montserrat"
+                                               FontSize="17"
+                                               Foreground="#939392"/>
+                                    <TextBlock x:Name="ProductAvailability"
+                                               Text="в наявності 25 шт."
+                                               FontFamily="Montserrat"
+                                               FontSize="17"
+                                               Foreground="#939392"/>
+                                </StackPanel>
 
                                 <!-- Ціна -->
-                                <StackPanel Orientation="Horizontal" Margin="0,0,0,20">
-                                    <TextBlock x:Name="ProductPrice"
-                                               Text="49.90 ₴"
-                                               FontFamily="Montserrat"
-                                               FontWeight="Bold"
-                                               FontSize="38"
-                                               Foreground="#202123"/>
+                                <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,20">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock x:Name="ProductPrice"
+                                                   Text="49.90 ₴"
+                                                   FontFamily="Montserrat"
+                                                   FontWeight="Bold"
+                                                   FontSize="44"
+                                                   Foreground="#202123"/>
 
-                                    <TextBlock x:Name="OldPrice"
-                                               Text="53.40 ₴"
-                                               FontFamily="Montserrat"
-                                               FontSize="20"
-                                               Foreground="#939392"
-                                               TextDecorations="Strikethrough"
-                                               VerticalAlignment="Bottom"
-                                               Margin="12,0,0,6"
-                                               IsVisible="False"/>
-                                    <!-- Visibility="Collapsed" → IsVisible="False" -->
-                                </StackPanel>
+                                        <TextBlock x:Name="OldPrice"
+                                                   Text="53.40 ₴"
+                                                   FontFamily="Montserrat"
+                                                   FontSize="22"
+                                                   Foreground="#939392"
+                                                   TextDecorations="Strikethrough"
+                                                   VerticalAlignment="Bottom"
+                                                   Margin="12,0,0,6"
+                                                   IsVisible="False"/>
+                                    </StackPanel>
+                                    <Border x:Name="DiscountBadge"
+                                            Grid.Column="1"
+                                            MinWidth="96" Height="44"
+                                            Padding="12,0"
+                                            CornerRadius="6"
+                                            Background="#ED0015"
+                                            VerticalAlignment="Center"
+                                            IsVisible="False">
+                                        <TextBlock x:Name="DiscountText"
+                                                       Text="-24%"
+                                                       FontFamily="Montserrat"
+                                                       FontSize="20"
+                                                   Foreground="White"
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center"
+                                                   TextAlignment="Center"/>
+                                    </Border>
+                                </Grid>
 
                                 <!-- Характеристики -->
                                 <StackPanel>
                                     <TextBlock Text="Категорія: Овочі"
-                                               FontSize="14" Foreground="#202123" Margin="0,0,0,8"/>
+                                               FontSize="18" Foreground="#202123" Margin="0,0,0,10"/>
                                     <TextBlock Text="Країна: Україна"
-                                               FontSize="14" Foreground="#202123" Margin="0,0,0,8"/>
+                                               FontSize="18" Foreground="#202123" Margin="0,0,0,10"/>
                                     <TextBlock x:Name="ProductType"
                                                Text="Вид продукції: ..."
-                                               FontSize="14" Foreground="#202123" Margin="0,0,0,8"/>
+                                               FontSize="18" Foreground="#202123" Margin="0,0,0,10"/>
                                     <TextBlock x:Name="Brand"
                                                Text="Торгова марка: ..."
-                                               FontSize="14" Foreground="#202123"/>
+                                               FontSize="18" Foreground="#202123"/>
                                 </StackPanel>
 
                             </StackPanel>
@@ -151,7 +175,7 @@
                                                FontSize="20" Foreground="#009CDF" LineHeight="24"/>
                                     <TextBlock x:Name="PromoText"
                                                Text=""
-                                               FontFamily="Montserrat" FontSize="15"
+                                               FontFamily="Montserrat" FontSize="17"
                                                Foreground="#009CDF"
                                                TextWrapping="Wrap" LineHeight="25"/>
                                 </StackPanel>
@@ -163,7 +187,7 @@
                 </Border>
 
                 <!-- Нижня підказка -->
-                <Border Height="70" Background="White" CornerRadius="18" Margin="0,25,0,0">
+                <Border Width="1222" Height="70" Background="White" CornerRadius="18" Margin="0,25,0,0">
                     <TextBlock Text="Піднесіть штрих-код товару до сканера щоб дізнатися його ціну"
                                FontFamily="Montserrat"
                                FontSize="16"

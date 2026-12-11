@@ -30,16 +30,27 @@ public partial class ProductInfo : UserControl
         _imageLoadCancellation = new CancellationTokenSource();
 
         ProductName.Text = product.Name ?? string.Empty;
-        ProductArticle.Text = $"артикул: {product.Article} / в наличии {product.StockQty} шт.";
+        ProductArticle.Text = $"артикул: {product.Article} /";
+        ProductAvailability.Text = product.StockQty <= 0
+            ? "відсутній"
+            : $"в наявності {product.StockQty} шт.";
+        ProductAvailability.Foreground = product.StockQty <= 0
+            ? Avalonia.Media.Brushes.Red
+            : Avalonia.Media.Brushes.Gray;
         ProductPrice.Text = string.Format("{0:0.00} грн", product.Price);
         OldPrice.Text = string.Format("{0:0.00} грн", product.PriceOld);
+        var hasDiscount = product.PriceOld > product.Price && product.PriceOld > 0;
+        OldPrice.IsVisible = hasDiscount;
+        DiscountBadge.IsVisible = hasDiscount;
+        if (hasDiscount)
+        {
+            var discountPercent = Math.Round(
+                (product.PriceOld - product.Price) / product.PriceOld * 100,
+                MidpointRounding.AwayFromZero);
+            DiscountText.Text = $"-{discountPercent:0}%";
+        }
         ProductType.Text = string.IsNullOrEmpty(product.ProductType) ? "Вид продукції: -" : $"Вид продукції: {product.ProductType}";
         Brand.Text = string.IsNullOrEmpty(product.Brand) ? "" : $"Торгова марка: {product.Brand}";
-
-        if (product.PriceOld > 0.0)
-        {
-            OldPrice.IsVisible = true;
-        }
 
         if (!string.IsNullOrEmpty(product.ImagePath))
         {
