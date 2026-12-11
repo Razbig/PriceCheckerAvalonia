@@ -93,6 +93,8 @@
                         Foreground="#202123"
                         BorderThickness="0"
                         CornerRadius="12"
+                        HorizontalContentAlignment="Center"
+                        VerticalContentAlignment="Center"
                         Click="Cancel_Click" />
                 <Button Content="Ввести код / штрихкод"
                         Width="280"
@@ -104,6 +106,8 @@
                         Foreground="White"
                         BorderThickness="0"
                         CornerRadius="12"
+                        HorizontalContentAlignment="Center"
+                        VerticalContentAlignment="Center"
                         Click="SubmitCode_Click" />
             </StackPanel>
         </Grid>

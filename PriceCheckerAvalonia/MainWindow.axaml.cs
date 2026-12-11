@@ -4,6 +4,7 @@ using Avalonia.Animation.Easings;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Styling;
@@ -33,10 +34,13 @@ public partial class MainWindow : Window
     private const int BarcodeTimeoutMs = 70;
 
     private const int InactivitySeconds = 30;
+    private const int InactivityPromptSeconds = 20;
     private const int LeftMouseButton = 0x01;
     private static readonly string VideoFolder = GetVideoFolder();
     private readonly DispatcherTimer _inactivityTimer;
+    private readonly DispatcherTimer _inactivityPromptTimer;
     private readonly DispatcherTimer _videoMouseTimer;
+    private int _inactivityPromptRemaining;
     private readonly List<string> _videoFiles = new();
     private readonly MediaContentService _mediaContentService;
     private readonly CancellationTokenSource _mediaUpdateCancellation = new();
@@ -79,6 +83,12 @@ public partial class MainWindow : Window
         };
         _inactivityTimer.Tick += InactivityTimer_Tick;
         _inactivityTimer.Start();
+
+        _inactivityPromptTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromSeconds(1)
+        };
+        _inactivityPromptTimer.Tick += InactivityPromptTimer_Tick;
 
         _videoMouseTimer = new DispatcherTimer
         {
@@ -133,6 +143,12 @@ public partial class MainWindow : Window
 
     private void MainWindow_PreviewKeyDown(object? sender, KeyEventArgs e)
     {
+        if (InactivityPromptOverlay.IsVisible)
+        {
+            e.Handled = true;
+            return;
+        }
+
         ResetInactivityTimer();
 
         if (ManualBarcodeFrame.IsVisible)
@@ -194,6 +210,9 @@ public partial class MainWindow : Window
 
     private void ResetInactivityTimer()
     {
+        if (InactivityPromptOverlay.IsVisible || VideoOverlay.IsVisible)
+            return;
+
         _inactivityTimer.Stop();
         _inactivityTimer.Start();
     }
@@ -202,19 +221,108 @@ public partial class MainWindow : Window
     {
         _inactivityTimer.Stop();
 
-        if (MainFrame.IsVisible && !AssistantLoginFrame.IsVisible &&
-            !ProductInfoFrame.IsVisible && !ProductNotFoundFrame.IsVisible &&
-            !SettingsFrame.IsVisible)
+        if (VideoOverlay.IsVisible)
+            return;
+
+        if (IsMainScanFrameVisible())
         {
             ShowNextVideo();
-        }
-        else
-        {
-            _inactivityTimer.Start();
+            if (!VideoOverlay.IsVisible)
+                _inactivityTimer.Start();
+            return;
         }
 
-        if (!VideoOverlay.IsVisible)
-            _inactivityTimer.Start();
+        ShowInactivityPrompt();
+    }
+
+    private bool IsMainScanFrameVisible()
+        => MainFrame.IsVisible &&
+           !AssistantLoginFrame.IsVisible &&
+           !ProductInfoFrame.IsVisible &&
+           !ProductNotFoundFrame.IsVisible &&
+           !SettingsFrame.IsVisible &&
+           !ManualBarcodeFrame.IsVisible &&
+           !AssistantPinErrorFrame.IsVisible;
+
+    private void ShowInactivityPrompt()
+    {
+        TakeInactivitySnapshot();
+        _inactivityTimer.Stop();
+        _inactivityPromptRemaining = InactivityPromptSeconds;
+        UpdateInactivityPrompt();
+        InactivityPromptOverlay.IsVisible = true;
+        _inactivityPromptTimer.Start();
+    }
+
+    private void InactivityPromptTimer_Tick(object? sender, EventArgs e)
+    {
+        _inactivityPromptRemaining--;
+        UpdateInactivityPrompt();
+
+        if (_inactivityPromptRemaining <= 0)
+            ExitInactivityPrompt();
+    }
+
+    private void UpdateInactivityPrompt()
+    {
+        var seconds = Math.Max(0, _inactivityPromptRemaining);
+        InactivityCountdown.Text = TimeSpan.FromSeconds(seconds).ToString(@"mm\:ss");
+        InactivityProgress.Width = 720 * seconds / InactivityPromptSeconds;
+
+        var color = seconds <= 10
+            ? Color.Parse("#ED0015")
+            : seconds <= 15
+                ? Color.Parse("#8B3FBF")
+                : Color.Parse("#009CDF");
+        var trackColor = seconds <= 10
+            ? Color.Parse("#FFE5E8")
+            : seconds <= 15
+                ? Color.Parse("#F1E5F8")
+                : Color.Parse("#DFF4FF");
+
+        InactivityCountdown.Foreground = new SolidColorBrush(color);
+        InactivityProgress.Background = new SolidColorBrush(color);
+        InactivityProgressTrack.Background = new SolidColorBrush(trackColor);
+    }
+
+    private void InactivityYes_Click(object? sender, RoutedEventArgs e)
+    {
+        CloseInactivityPrompt();
+        ResetInactivityTimer();
+    }
+
+    private void InactivityExit_Click(object? sender, RoutedEventArgs e)
+        => ExitInactivityPrompt();
+
+    private void CloseInactivityPrompt()
+    {
+        _inactivityPromptTimer.Stop();
+        InactivityPromptOverlay.IsVisible = false;
+        InactivitySnapshot.Source = null;
+    }
+
+    private void ExitInactivityPrompt()
+    {
+        CloseInactivityPrompt();
+        HideBlurDialog();
+        ShowFrame(MainFrame);
+        AssistantPinErrorFrame.IsVisible = false;
+        MainFrame.Content = new MainPage();
+        ProductInfoFrame.Content = null;
+        ProductNotFoundFrame.Content = null;
+        ManualBarcodeFrame.Content = null;
+        AssistantLoginFrame.Content = null;
+        SettingsFrame.Content = null;
+        _frameBeforeError = null;
+        _frameBeforeManualEntry = null;
+        _barcodeBuffer.Clear();
+
+        CloseAssistantButton.IsVisible = false;
+        OpenAssistantButton.IsVisible = true;
+        SettingsButton.IsVisible = false;
+        ManualBarcodeButton.IsVisible = true;
+
+        ResetInactivityTimer();
     }
 
     private void ShowNextVideo()
@@ -494,6 +602,7 @@ public partial class MainWindow : Window
     private void MainWindow_Closed(object? sender, EventArgs e)
     {
         _inactivityTimer.Stop();
+        _inactivityPromptTimer.Stop();
         _mediaPlayer?.Stop();
         _currentMedia?.Dispose();
         _mediaPlayer?.Dispose();
@@ -825,7 +934,8 @@ public partial class MainWindow : Window
             AssistantLoginFrame,
             ProductInfoFrame,
             SettingsFrame,
-            ManualBarcodeFrame
+            ManualBarcodeFrame,
+            AssistantPinErrorFrame
         };
 
         foreach (var frame in allFrames)
@@ -901,6 +1011,31 @@ public partial class MainWindow : Window
     // ──────────────────────────────────────────────
     // Приватні допоміжні методи
     // ──────────────────────────────────────────────
+
+    private void TakeInactivitySnapshot()
+    {
+        var width = MainRootGrid.Bounds.Width;
+        var height = MainRootGrid.Bounds.Height;
+        if (width <= 0 || height <= 0)
+            return;
+
+        var bitmap = new RenderTargetBitmap(new PixelSize((int)width, (int)height));
+        var snowfallWasVisible = _snowfall.IsVisible;
+        var blurWasVisible = BlurOverlay.IsVisible;
+        _snowfall.IsVisible = false;
+        BlurOverlay.IsVisible = false;
+        try
+        {
+            bitmap.Render(MainRootGrid);
+        }
+        finally
+        {
+            _snowfall.IsVisible = snowfallWasVisible;
+            BlurOverlay.IsVisible = blurWasVisible;
+        }
+
+        InactivitySnapshot.Source = bitmap;
+    }
 
     private void TakeBlurSnapshot()
     {

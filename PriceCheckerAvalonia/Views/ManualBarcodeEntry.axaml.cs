@@ -21,7 +21,6 @@ public partial class ManualBarcodeEntry : UserControl
 {
     private static readonly HttpClient ThumbnailHttpClient = new() { Timeout = TimeSpan.FromSeconds(8) };
     private static readonly ConcurrentDictionary<string, Task<Bitmap?>> ThumbnailCache = new();
-    private static readonly SemaphoreSlim ThumbnailLoadSemaphore = new(3, 3);
     private readonly LocalDatabase? _localDb;
     private readonly SemaphoreSlim _searchSemaphore = new(1, 1);
     private bool _isUkrainian = true;
@@ -427,7 +426,6 @@ public partial class ManualBarcodeEntry : UserControl
 
     private static async Task<Bitmap?> LoadThumbnailAsync(string path)
     {
-        await ThumbnailLoadSemaphore.WaitAsync();
         try
         {
             if (Uri.TryCreate(path, UriKind.Absolute, out var uri) &&
@@ -439,12 +437,8 @@ public partial class ManualBarcodeEntry : UserControl
                 if (buffer.Length == 0)
                     return null;
 
-                var imageData = buffer.ToArray();
-                return await Task.Run(() =>
-                {
-                    using var imageStream = new MemoryStream(imageData);
-                    return Bitmap.DecodeToWidth(imageStream, 128);
-                });
+                buffer.Position = 0;
+                return Bitmap.DecodeToWidth(buffer, 128);
             }
 
             var localPath = Uri.TryCreate(path, UriKind.Absolute, out uri) && uri.IsFile
@@ -453,19 +447,12 @@ public partial class ManualBarcodeEntry : UserControl
             if (!File.Exists(localPath))
                 return null;
 
-            return await Task.Run(() =>
-            {
-                using var stream = File.OpenRead(localPath);
-                return Bitmap.DecodeToWidth(stream, 128);
-            });
+            await using var stream = File.OpenRead(localPath);
+            return Bitmap.DecodeToWidth(stream, 128);
         }
         catch
         {
             return null;
-        }
-        finally
-        {
-            ThumbnailLoadSemaphore.Release();
         }
     }
 

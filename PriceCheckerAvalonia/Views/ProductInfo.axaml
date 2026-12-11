@@ -3,16 +3,16 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              Background="Transparent">
 
-    <Viewbox Stretch="Uniform" StretchDirection="Both" MaxWidth="1100" MaxHeight="800">
-        <Grid Width="920" Height="620">
+    <Viewbox Stretch="Uniform" StretchDirection="Both" MaxWidth="1222" MaxHeight="796">
+        <Grid Width="1222" Height="796">
 
             <StackPanel Orientation="Vertical"
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center"
-                        MaxWidth="920">
+                        MaxWidth="1222">
 
                 <!-- Головна картка -->
-                <Border Height="500"
+                <Border Height="700"
                         BorderBrush="#DFF4FF"
                         BorderThickness="1"
                         CornerRadius="20"
@@ -45,14 +45,14 @@
                         </Border>
 
                         <!-- Контент -->
-                        <Grid Grid.Row="1" Margin="40,30,40,20">
+                        <Grid Grid.Row="1" Margin="50,30,50,20">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="340"/>
+                                <ColumnDefinition Width="420"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
 
                             <!-- Зображення -->
-                            <Border Width="340" Height="300" CornerRadius="16" Background="White">
+                            <Border Width="400" Height="320" CornerRadius="16" Background="White">
                                 <Image x:Name="ProductImage"
                                        Source="/Assets/Kopiyka_logo.png"
                                        Stretch="Uniform"

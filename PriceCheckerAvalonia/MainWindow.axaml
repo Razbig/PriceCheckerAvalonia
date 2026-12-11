@@ -21,7 +21,7 @@
 		<Viewbox Stretch="Uniform" x:Name="MainRootUniform">
 		<Grid x:Name="MainRootGrid" Width="1920" Height="1080">
 			<Grid.RowDefinitions>
-				<RowDefinition Height="200"/>
+				<RowDefinition Height="170"/>
 				<RowDefinition Height="*"/>
 			</Grid.RowDefinitions>
 
@@ -29,15 +29,15 @@
 				<Path Fill="{DynamicResource ColorHeaderBg}"
 					  Stretch="Fill"
 					  VerticalAlignment="Top"
-					  Height="250"
+					  Height="170"
 					  Data="M 0,0 L 100,0 L 100,70 Q 50,110 0,70 Z">
 					<Path.Effect>
 						<DropShadowEffect BlurRadius="20" OffsetX="0" OffsetY="-3" Opacity="0.15"/>
 					</Path.Effect>
 				</Path>
 
-				<Grid Height="200" VerticalAlignment="Top" Margin="80,0">
-					<Border Background="White" CornerRadius="40" Width="250" Height="80"
+				<Grid Height="170" VerticalAlignment="Top" Margin="80,0">
+					<Border Background="White" CornerRadius="32" Width="230" Height="64"
 							VerticalAlignment="Center" HorizontalAlignment="Left" Padding="15">
 						<Image Source="/Assets/Kopiyka_logo.png" Stretch="UniformToFill"
 							   RenderOptions.BitmapInterpolationMode="HighQuality"
@@ -48,11 +48,11 @@
 
 						<!-- Індикатор сканера -->
 						<Border Background="White" BorderBrush="{DynamicResource ColorScannerBlue}"
-								BorderThickness="2" CornerRadius="12"
-								Width="80" Height="80" Margin="0,0,20,0">
+								BorderThickness="2" CornerRadius="10"
+								Width="64" Height="64" Margin="0,0,16,0">
 							<StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-								<Rectangle Width="45" Height="15" Fill="#3A99FF"/>
-								<Rectangle Width="45" Height="15" Fill="#FFDA2C"/>
+								<Rectangle Width="36" Height="12" Fill="#3A99FF"/>
+								<Rectangle Width="36" Height="12" Fill="#FFDA2C"/>
 							</StackPanel>
 						</Border>
 
@@ -62,13 +62,13 @@
 								Background="White"
 								BorderBrush="#009CDF"
 								BorderThickness="2"
-								CornerRadius="12"
-								Width="80" Height="80"
-								Margin="0,0,20,0"
+								CornerRadius="10"
+								Width="64" Height="64"
+								Margin="0,0,16,0"
 								Padding="0">
 							<PathIcon Data="{StaticResource SearchIcon}"
 									  Foreground="#009CDF"
-								  Width="38" Height="38"/>
+								  Width="32" Height="32"/>
 						</Button>
 
 						<!-- Кнопка асистента -->
@@ -78,17 +78,17 @@
 								Background="White"
 								BorderBrush="#009CDF"
 								BorderThickness="2"
-								CornerRadius="12"
-								Width="300" Height="80"
+								CornerRadius="10"
+								Width="250" Height="64"
 								Padding="0">
 							<StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
 								<PathIcon Data="{StaticResource AssistantIcon}"
 										  Foreground="#009CDF"
-										  Width="40" Height="40"
-										  Margin="0,0,10,0"/>
+										  Width="32" Height="32"
+										  Margin="0,0,8,0"/>
 								<TextBlock Text="{DynamicResource TextAssistantBtn}"
 										   VerticalAlignment="Center"
-										   FontSize="24" FontWeight="SemiBold"
+										   FontSize="20" FontWeight="SemiBold"
 										   Foreground="#202020"/>
 							</StackPanel>
 						</Button>
@@ -101,13 +101,13 @@
 								Background="White"
 								BorderBrush="#009CDF"
 								BorderThickness="2"
-								CornerRadius="12"
-								Width="80" Height="80"
-								Margin="0,0,20,0"
+								CornerRadius="10"
+								Width="64" Height="64"
+								Margin="0,0,16,0"
 								Padding="0">
 							<PathIcon Data="{StaticResource SettingsIcon}"
 									  Foreground="#009CDF"
-									  Width="40" Height="40"/>
+									  Width="32" Height="32"/>
 						</Button>
 
 						<!-- Кнопка виходу (ExitIcon має Stroke — використовуємо Path інлайн) -->
@@ -118,13 +118,13 @@
 								Background="White"
 								BorderBrush="#009CDF"
 								BorderThickness="2"
-								CornerRadius="12"
-								Width="200" Height="80"
+								CornerRadius="10"
+								Width="160" Height="64"
 								Padding="0">
 							<StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
 								<TextBlock Text="Вихід"
 										   VerticalAlignment="Center"
-										   FontSize="24" FontWeight="SemiBold"
+										   FontSize="20" FontWeight="SemiBold"
 										   Foreground="#202020"
 										   Margin="0,0,10,0"/>
 								<Path Data="M15 4H5V18C5 18.53 5.21 19.04 5.59 19.41C5.96 19.79 6.47 20 7 20H15M16 9L19 12L16 15M19 12H9"
@@ -133,7 +133,7 @@
 									  StrokeLineCap="Round"
 									  Fill="Transparent"
 									  Stretch="Uniform"
-									  Width="40" Height="40"/>
+									  Width="32" Height="32"/>
 							</StackPanel>
 						</Button>
 
@@ -191,15 +191,101 @@
 							IsVisible="False"
 							ZIndex="100"/>
 
-            <ContentControl x:Name="SettingsFrame"
+			<ContentControl x:Name="SettingsFrame"
 					Grid.Row="1"
 					HorizontalAlignment="Stretch"
 					VerticalAlignment="Top"
-					Margin="0,130,0,0"
+					Margin="0"
 					IsVisible="False"
 					ZIndex="4"/>
 
-           </Grid>
+			<Grid x:Name="InactivityPromptOverlay"
+				  Grid.Row="0" Grid.RowSpan="2"
+				  IsVisible="False"
+				  ZIndex="150">
+				<Image x:Name="InactivitySnapshot" Stretch="Fill">
+					<Image.Effect>
+						<BlurEffect Radius="25"/>
+					</Image.Effect>
+				</Image>
+				<Rectangle Fill="#50000000"/>
+				<Border Width="1360" Height="875"
+						Background="White"
+						CornerRadius="24"
+						HorizontalAlignment="Center"
+						VerticalAlignment="Center">
+					<Grid Margin="70,45" RowDefinitions="70,150,80,48,*,130">
+						<Button Grid.Row="0"
+								Width="72" Height="72"
+								HorizontalAlignment="Right"
+								Background="Transparent"
+								BorderThickness="0"
+								Click="InactivityExit_Click">
+							<TextBlock Text="×" FontSize="56" Foreground="#202123"
+									   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+						</Button>
+						<TextBlock x:Name="InactivityCountdown"
+								   Grid.Row="1"
+								   Text="00:20"
+								   FontSize="126"
+								   FontWeight="Bold"
+								   Foreground="#009CDF"
+								   HorizontalAlignment="Center"
+								   VerticalAlignment="Center"/>
+						<Border x:Name="InactivityProgressTrack"
+								Grid.Row="2"
+								Width="720" Height="20"
+								CornerRadius="10"
+								ClipToBounds="True"
+								HorizontalAlignment="Center"
+								VerticalAlignment="Center"
+								Background="#DFF4FF">
+							<Border x:Name="InactivityProgress"
+									Width="720" Height="20"
+									CornerRadius="10"
+									HorizontalAlignment="Left"
+									Background="#009CDF"/>
+						</Border>
+						<TextBlock Grid.Row="3"
+								   Text="Ви ще тут?"
+								   FontSize="34"
+								   Foreground="#202123"
+								   HorizontalAlignment="Center"
+								   VerticalAlignment="Center"/>
+						<StackPanel Grid.Row="5"
+									Orientation="Horizontal"
+									HorizontalAlignment="Center"
+									VerticalAlignment="Center"
+									Spacing="28">
+							<Button Content="Так"
+									Width="350" Height="128"
+									Background="#009CDF"
+									Foreground="White"
+									BorderThickness="0"
+									CornerRadius="20"
+									FontSize="36"
+									FontWeight="Bold"
+									HorizontalContentAlignment="Center"
+									VerticalContentAlignment="Center"
+									Click="InactivityYes_Click"/>
+							<Button Content="Вийти"
+									Width="350" Height="128"
+									Background="White"
+									Foreground="#009CDF"
+									BorderBrush="#009CDF"
+									BorderThickness="2"
+									CornerRadius="20"
+									FontSize="36"
+									FontWeight="Bold"
+									HorizontalContentAlignment="Center"
+									VerticalContentAlignment="Center"
+									Click="InactivityExit_Click"/>
+						</StackPanel>
+					</Grid>
+				</Border>
+			</Grid>
+
+		   </Grid>
 		</Viewbox>
 
 		<Border x:Name="VideoOverlay"

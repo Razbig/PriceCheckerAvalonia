@@ -126,15 +126,19 @@
         <!-- Frame 2147224979: кнопки внизу -->
         <StackPanel Orientation="Horizontal" Spacing="20" HorizontalAlignment="Center">
             <Button Width="320" Height="69" CornerRadius="16" Background="#009CDF"
+                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
                     Command="{Binding PrintCommand}">
                 <TextBlock Text="Відправити на друк" FontFamily="Montserrat" FontWeight="Medium"
-                           FontSize="24" Foreground="White" HorizontalAlignment="Center" />
+                           FontSize="24" Foreground="White" HorizontalAlignment="Center"
+                           VerticalAlignment="Center" TextAlignment="Center" />
             </Button>
             <Button Width="320" Height="69" CornerRadius="16" Background="White"
                     BorderBrush="#009CDF" BorderThickness="2"
+                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
                     Command="{Binding ClearAllCommand}">
                 <TextBlock Text="Очистити все" FontFamily="Montserrat" FontWeight="Medium"
-                           FontSize="24" Foreground="#009CDF" HorizontalAlignment="Center" />
+                           FontSize="24" Foreground="#009CDF" HorizontalAlignment="Center"
+                           VerticalAlignment="Center" TextAlignment="Center" />
             </Button>
         </StackPanel>
     </StackPanel>
