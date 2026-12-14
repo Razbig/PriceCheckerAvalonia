@@ -83,6 +83,18 @@ public partial class Settings : UserControl
         AvaloniaXamlLoader.Load(this);
     }
 
+    private async void ChooseStore_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        var dialog = new StoreSelectorWindow(_vm);
+        var owner = (Avalonia.Application.Current?.ApplicationLifetime as
+            Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime)?.MainWindow;
+
+        if (owner != null)
+            await dialog.ShowDialog(owner);
+        else
+            dialog.Show();
+    }
+
     private async Task FetchAndSaveMasterIpAsync(int shopId)
     {
         if (_coreDbInstance == null) return;

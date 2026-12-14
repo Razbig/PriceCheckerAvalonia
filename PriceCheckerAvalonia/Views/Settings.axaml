@@ -13,33 +13,37 @@
                        Width="1200"
                        TextWrapping="Wrap"/>
 
-            <DockPanel LastChildFill="True"
-                       Height="56" Margin="0,50,0,0">
-                <TextBlock DockPanel.Dock="Left"
-                           Text="МАГАЗИН В ЯКОМУ ВСТАНОВЛЕНО ПЛАНШЕТ:"
+            <StackPanel Margin="0,50,0,0" Spacing="12">
+                <TextBlock Text="МАГАЗИН В ЯКОМУ ВСТАНОВЛЕНО ПЛАНШЕТ:"
                            FontFamily="Montserrat"
                            FontWeight="Bold"
                            FontSize="20"
-                           VerticalAlignment="Center"
-                           Margin="0,0,84,0"/>
-                <ComboBox ItemsSource="{Binding Stores}"
-                          SelectedItem="{Binding SelectedStore}"
-                          HorizontalAlignment="Stretch"
-                          Height="56"
-                          Padding="20,12"
-                          CornerRadius="16"
-                          BorderBrush="#939392"
-                          BorderThickness="1"
-                          FontFamily="Montserrat"
-                          FontSize="20"
-                          VerticalContentAlignment="Center">
-                    <ComboBox.ItemTemplate>
-                        <DataTemplate>
-                            <TextBlock Text="{Binding ShopName}" />
-                        </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                </ComboBox>
-            </DockPanel>
+                           VerticalAlignment="Center" />
+                <Button Height="68"
+                        Cursor="Hand"
+                        Click="ChooseStore_Click"
+                        Background="White"
+                        BorderBrush="#939392"
+                        BorderThickness="1"
+                        CornerRadius="16"
+                        Padding="20,12">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="20">
+                        <TextBlock Text="{Binding SelectedStoreDisplayName}"
+                                   FontFamily="Montserrat"
+                                   FontSize="20"
+                                   Foreground="#202123"
+                                   VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock Grid.Column="1"
+                                   Text="{Binding StoreActionText}"
+                                   FontFamily="Montserrat"
+                                   FontSize="18"
+                                   FontWeight="Bold"
+                                   Foreground="#009CDF"
+                                   VerticalAlignment="Center" />
+                    </Grid>
+                </Button>
+            </StackPanel>
 
             <DockPanel LastChildFill="True" Height="56" Margin="0,24,0,0">
                 <TextBlock DockPanel.Dock="Left"

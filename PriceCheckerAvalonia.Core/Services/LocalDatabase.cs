@@ -28,45 +28,6 @@ namespace PriceCheckerAvalonia.Core.Services
             InitializeSchema();
         }
 
-        public void UpsertStores(IEnumerable<Store> stores)
-        {
-            ExecuteWriteRetry(() => UpsertStoresCore(stores));
-        }
-
-        private void UpsertStoresCore(IEnumerable<Store> stores)
-        {
-            using var conn = OpenConnection();
-            conn.Open();
-            using var tx = conn.BeginTransaction();
-            try
-            {
-                foreach (var s in stores)
-                {
-                    conn.Execute("""
-                        INSERT INTO stores (shop_id, shop_name)
-                        VALUES (@ShopId, @ShopName)
-                        ON CONFLICT(shop_id) DO UPDATE SET
-                            shop_name = excluded.shop_name
-                    """, s, tx);
-                }
-                tx.Commit();
-            }
-            catch
-            {
-                tx.Rollback();
-                throw;
-            }
-        }
-
-        public List<Store> GetStores()
-        {
-            using var conn = OpenConnection();
-            conn.Open();
-            var rows = conn.Query<Store>(
-                "SELECT shop_id AS ShopId, shop_name AS ShopName FROM stores ORDER BY shop_name");
-            return rows.AsList();
-        }
-
         public long StartTaskRun(string taskName)
         {
             long runId = 0;
@@ -137,7 +98,7 @@ namespace PriceCheckerAvalonia.Core.Services
             });
         }
 
-        private const int CurrentDbVersion = 5;
+        private const int CurrentDbVersion = 6;
 
         private void InitializeSchema()
         {
@@ -188,11 +149,6 @@ namespace PriceCheckerAvalonia.Core.Services
 
                 CREATE INDEX IF NOT EXISTS idx_t_bar_bar
                     ON t_bar(bar COLLATE NOCASE);
-
-                CREATE TABLE IF NOT EXISTS stores (
-                    shop_id   INTEGER PRIMARY KEY,
-                    shop_name TEXT NOT NULL
-                );
 
                 CREATE TABLE IF NOT EXISTS task_runs (
                     id          INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -307,6 +263,13 @@ namespace PriceCheckerAvalonia.Core.Services
                     ON CONFLICT(key) DO UPDATE SET value = excluded.value;
                 """);
                 version = 5;
+            }
+
+            if (version < 6)
+            {
+                conn.Execute("DROP TABLE IF EXISTS stores;");
+                SetDbVersion(conn, 6);
+                version = 6;
             }
 
             if (version != CurrentDbVersion)

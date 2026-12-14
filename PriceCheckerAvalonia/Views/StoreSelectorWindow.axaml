@@ -1,0 +1,136 @@
+﻿<Window x:Class="PriceCheckerAvalonia.Views.StoreSelectorWindow"
+        xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Оберіть магазин"
+        Width="760"
+        Height="820"
+        MinWidth="600"
+        MinHeight="600"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        Background="#F3F4F6"
+        Opened="StoreSelectorWindow_Opened">
+    <Window.Styles>
+        <Style Selector="Button.KeyboardKey">
+            <Setter Property="Background" Value="White" />
+            <Setter Property="BorderBrush" Value="#B9E8F8" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Foreground" Value="#009CDF" />
+            <Setter Property="FontFamily" Value="Montserrat" />
+            <Setter Property="FontSize" Value="22" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+    </Window.Styles>
+    <Border Background="White"
+            BorderBrush="#DFF4FF"
+            BorderThickness="2"
+            CornerRadius="20"
+            Padding="28">
+        <Grid RowDefinitions="Auto,Auto,Auto,*,Auto,Auto" RowSpacing="10">
+            <TextBlock Text="Оберіть магазин"
+                       FontFamily="Montserrat"
+                       FontSize="30"
+                       FontWeight="Bold"
+                       Foreground="#633A8E"
+                       HorizontalAlignment="Center" />
+
+            <TextBox x:Name="SearchTextBox"
+                     Grid.Row="1"
+                     Text="{Binding StoreSearchText}"
+                     Height="60"
+                     FontFamily="Montserrat"
+                     FontSize="22"
+                     Foreground="#202123"
+                     Background="#F8FCFE"
+                     BorderBrush="#8DD7F5"
+                     BorderThickness="2"
+                     CornerRadius="12"
+                     Watermark="Пошук за назвою магазину"
+                     TextChanged="SearchTextBox_TextChanged"
+                     VerticalContentAlignment="Center" />
+
+            <TextBlock x:Name="StatusText"
+                       Grid.Row="2"
+                       Text="Завантаження магазинів…"
+                       FontFamily="Montserrat"
+                       FontSize="16"
+                       Foreground="#737373"
+                       VerticalAlignment="Center" />
+
+            <ListBox x:Name="StoreList"
+                     Grid.Row="3"
+                     ItemsSource="{Binding FilteredStores}"
+                     Background="White"
+                     BorderBrush="#D9E1E7"
+                     BorderThickness="1"
+                     CornerRadius="12"
+                     Padding="6">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Border Padding="16,14" CornerRadius="8">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                <TextBlock Text="{Binding ShopName}"
+                                           FontFamily="Montserrat"
+                                           FontSize="20"
+                                           Foreground="#202123"
+                                           TextWrapping="Wrap"
+                                           VerticalAlignment="Center" />
+                                <StackPanel Grid.Column="1"
+                                            Orientation="Horizontal"
+                                            Spacing="5"
+                                            VerticalAlignment="Center">
+                                    <TextBlock Text="Код:"
+                                               FontFamily="Montserrat"
+                                               FontSize="16"
+                                               Foreground="#737373" />
+                                    <TextBlock Text="{Binding ShopId}"
+                                               FontFamily="Montserrat"
+                                               FontSize="16"
+                                               Foreground="#737373" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+
+            <StackPanel x:Name="KeyboardPanel"
+                        Grid.Row="4"
+                        Orientation="Vertical"
+                        Spacing="6" />
+
+            <StackPanel Grid.Row="5"
+                        Orientation="Horizontal"
+                        HorizontalAlignment="Center"
+                        Spacing="16">
+                <Button Content="Скасувати"
+                        Width="220"
+                        Height="58"
+                        FontFamily="Montserrat"
+                        FontSize="20"
+                        FontWeight="SemiBold"
+                        Background="#E3F4FA"
+                        Foreground="#202123"
+                        BorderThickness="0"
+                        CornerRadius="12"
+                        Click="Cancel_Click" />
+                <Button Content="Обрати"
+                        Width="220"
+                        Height="58"
+                        FontFamily="Montserrat"
+                        FontSize="20"
+                        FontWeight="Bold"
+                        Background="#009CDF"
+                        Foreground="White"
+                        BorderThickness="0"
+                        CornerRadius="12"
+                        Click="Choose_Click" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>

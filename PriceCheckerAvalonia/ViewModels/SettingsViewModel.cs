@@ -17,6 +17,26 @@ namespace PriceCheckerAvalonia.ViewModels
     {
         private readonly LocalDatabase? _localDb;
         public ObservableCollection<Store> Stores { get; } = new();
+        public ObservableCollection<Store> FilteredStores { get; } = new();
+        private bool _isLoadingStores;
+        private string _storeSearchText = string.Empty;
+
+        public string StoreSearchText
+        {
+            get => _storeSearchText;
+            set
+            {
+                if (_storeSearchText == value) return;
+                _storeSearchText = value;
+                OnPropertyChanged();
+                RefreshFilteredStores();
+            }
+        }
+
+        public string SelectedStoreDisplayName => SelectedStore == null
+            ? "Магазин не обрано"
+            : $"{SelectedStore.ShopName} (код: {SelectedStore.ShopId})";
+        public string StoreActionText => SelectedStore == null ? "Обрати магазин…" : "Змінити…";
 
         private bool _isPrint32 = true;
         public bool IsPrint32
@@ -65,6 +85,8 @@ namespace PriceCheckerAvalonia.ViewModels
                     }
                 }
                 OnPropertyChanged();
+                OnPropertyChanged(nameof(SelectedStoreDisplayName));
+                OnPropertyChanged(nameof(StoreActionText));
             }
         }
 
@@ -80,7 +102,6 @@ namespace PriceCheckerAvalonia.ViewModels
 
             var data = await Task.Run(() =>
             {
-                var stores = _localDb.GetStores();
                 var printType = "32";
                 var shopId = 0;
                 var shopName = string.Empty;
@@ -94,7 +115,7 @@ namespace PriceCheckerAvalonia.ViewModels
                 {
                     // Temporary database locking must not block the settings screen.
                 }
-                return (stores, printType, shopId, shopName);
+                return (printType, shopId, shopName);
             });
 
             await Dispatcher.UIThread.InvokeAsync(() =>
@@ -104,28 +125,23 @@ namespace PriceCheckerAvalonia.ViewModels
                 OnPropertyChanged(nameof(IsPrint32));
                 OnPropertyChanged(nameof(IsPrint39));
 
-                Stores.Clear();
-                foreach (var store in data.stores)
-                    Stores.Add(store);
-
                 if (data.shopId != 0)
                 {
-                    var selected = Stores.FirstOrDefault(x => x.ShopId == data.shopId);
-                    if (selected == null)
-                    {
-                        selected = new Store { ShopId = data.shopId, ShopName = data.shopName };
-                        Stores.Add(selected);
-                    }
-                    SelectedStore = selected;
+                    var selectedStore = new Store { ShopId = data.shopId, ShopName = data.shopName };
+                    Stores.Add(selectedStore);
+                    RefreshFilteredStores();
+                    SelectedStore = selectedStore;
                 }
                 _suppressSelectionSave = false;
             });
-
-            await LoadStoresFromRemoteAsync();
         }
 
-        public async Task LoadStoresFromRemoteAsync()
+        public async Task<bool> LoadStoresFromRemoteAsync()
         {
+            if (_isLoadingStores)
+                return false;
+
+            _isLoadingStores = true;
             try
             {
                 using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
@@ -158,29 +174,48 @@ namespace PriceCheckerAvalonia.ViewModels
                     stores = new List<Store>();
                 }
 
-                if (_localDb != null)
+                await Dispatcher.UIThread.InvokeAsync(() =>
                 {
-                    var updatedStores = await Task.Run(() =>
-                    {
-                        _localDb.UpsertStores(stores);
-                        return (_localDb.GetStores(), _localDb.GetShopId());
-                    });
+                    var selectedStore = SelectedStore;
+                    _suppressSelectionSave = true;
+                    Stores.Clear();
+                    foreach (var store in stores)
+                        Stores.Add(store);
 
-                    await Dispatcher.UIThread.InvokeAsync(() =>
+                    if (selectedStore != null)
                     {
-                        _suppressSelectionSave = true;
-                        Stores.Clear();
-                        foreach (var store in updatedStores.Item1)
-                            Stores.Add(store);
-                        if (updatedStores.Item2 != 0)
-                            SelectedStore = Stores.FirstOrDefault(x => x.ShopId == updatedStores.Item2);
-                        _suppressSelectionSave = false;
-                    });
-                }
+                        var matchingStore = Stores.FirstOrDefault(x => x.ShopId == selectedStore.ShopId);
+                        if (matchingStore == null)
+                        {
+                            matchingStore = selectedStore;
+                            Stores.Add(matchingStore);
+                        }
+                        SelectedStore = matchingStore;
+                    }
+                    RefreshFilteredStores();
+                    _suppressSelectionSave = false;
+                });
+                return true;
             }
             catch
             {
-                // ignore network errors for now
+                return false;
+            }
+            finally
+            {
+                _isLoadingStores = false;
+            }
+        }
+
+        private void RefreshFilteredStores()
+        {
+            FilteredStores.Clear();
+            foreach (var store in Stores.Where(store =>
+                         string.IsNullOrWhiteSpace(_storeSearchText) ||
+                         store.ShopName.Contains(_storeSearchText.Trim(), StringComparison.OrdinalIgnoreCase) ||
+                         store.ShopId.ToString().Contains(_storeSearchText.Trim(), StringComparison.OrdinalIgnoreCase)))
+            {
+                FilteredStores.Add(store);
             }
         }
 
