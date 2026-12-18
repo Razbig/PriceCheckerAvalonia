@@ -1,19 +1,28 @@
 ﻿using System;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using PriceCheckerAvalonia.Core.Model;
 using PriceCheckerAvalonia.ViewModels;
 
 namespace PriceCheckerAvalonia.Views;
 
-public partial class StoreSelectorWindow : Window
+public partial class StoreSelectorView : UserControl
 {
     private readonly SettingsViewModel _viewModel;
     private bool _loadFailed;
     private ListBox StoreListControl => this.FindControl<ListBox>("StoreList")!;
     private TextBlock StatusTextControl => this.FindControl<TextBlock>("StatusText")!;
 
-    public StoreSelectorWindow(SettingsViewModel viewModel)
+    public event Action? StoreChosen;
+    public event Action? Cancelled;
+
+    public StoreSelectorView() : this(new SettingsViewModel(null))
+    {
+    }
+
+    public StoreSelectorView(SettingsViewModel viewModel)
     {
         InitializeComponent();
         _viewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
@@ -27,8 +36,11 @@ public partial class StoreSelectorWindow : Window
         Avalonia.Markup.Xaml.AvaloniaXamlLoader.Load(this);
     }
 
-    private async void StoreSelectorWindow_Opened(object? sender, EventArgs e)
+    private async void StoreSelectorView_Loaded(object? sender, RoutedEventArgs e)
     {
+        if (Design.IsDesignMode)
+            return;
+
         StatusTextControl.Text = "Завантаження магазинів…";
         SearchInput.Focus();
         var loaded = await _viewModel.LoadStoresFromRemoteAsync();
@@ -183,11 +195,11 @@ public partial class StoreSelectorWindow : Window
         }
 
         _viewModel.SelectedStore = selectedStore;
-        Close();
+        StoreChosen?.Invoke();
     }
 
     private void Cancel_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
-        Close();
+        Cancelled?.Invoke();
     }
 }

@@ -1,16 +1,9 @@
-﻿<Window x:Class="PriceCheckerAvalonia.Views.StoreSelectorWindow"
-        xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Оберіть магазин"
-        Width="760"
-        Height="820"
-        MinWidth="600"
-        MinHeight="600"
-        CanResize="False"
-        WindowStartupLocation="CenterOwner"
-        Background="#F3F4F6"
-        Opened="StoreSelectorWindow_Opened">
-    <Window.Styles>
+﻿<UserControl x:Class="PriceCheckerAvalonia.Views.StoreSelectorView"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="Transparent"
+             Loaded="StoreSelectorView_Loaded">
+    <UserControl.Styles>
         <Style Selector="Button.KeyboardKey">
             <Setter Property="Background" Value="White" />
             <Setter Property="BorderBrush" Value="#B9E8F8" />
@@ -25,13 +18,14 @@
             <Setter Property="HorizontalContentAlignment" Value="Center" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
         </Style>
-    </Window.Styles>
-    <Border Background="White"
-            BorderBrush="#DFF4FF"
-            BorderThickness="2"
-            CornerRadius="20"
-            Padding="28">
-        <Grid RowDefinitions="Auto,Auto,Auto,*,Auto,Auto" RowSpacing="10">
+    </UserControl.Styles>
+    <Grid>
+        <Border Background="White"
+                BorderBrush="#DFF4FF"
+                BorderThickness="2"
+                CornerRadius="20"
+                Padding="28">
+            <Grid RowDefinitions="Auto,Auto,Auto,*,Auto,Auto" RowSpacing="10">
             <TextBlock Text="Оберіть магазин"
                        FontFamily="Montserrat"
                        FontSize="30"
@@ -131,6 +125,7 @@
                         CornerRadius="12"
                         Click="Choose_Click" />
             </StackPanel>
-        </Grid>
-    </Border>
-</Window>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

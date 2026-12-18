@@ -7,11 +7,15 @@ namespace PriceCheckerAvalonia.Views;
 
 public partial class ProductNotFound : UserControl
 {
-    public ProductNotFound(
-        string title = "����� �� ��������",
-        string message = "��������� �� ��� ��� ��������� �� �����������")
+    public ProductNotFound()
     {
         InitializeComponent();
+    }
+
+    public ProductNotFound(
+        string title = "����� �� ��������",
+        string message = "��������� �� ��� ��� ��������� �� �����������") : this()
+    {
         ErrorTitle.Text = title;
         ErrorMessage.Text = message;
     }

@@ -36,14 +36,14 @@ public partial class MainWindow : Window
     private const int InactivitySeconds = 30;
     private const int InactivityPromptSeconds = 20;
     private const int LeftMouseButton = 0x01;
-    private static readonly string VideoFolder = GetVideoFolder();
-    private readonly DispatcherTimer _inactivityTimer;
-    private readonly DispatcherTimer _inactivityPromptTimer;
-    private readonly DispatcherTimer _videoMouseTimer;
+    private string _videoFolder = string.Empty;
+    private DispatcherTimer? _inactivityTimer;
+    private DispatcherTimer? _inactivityPromptTimer;
+    private DispatcherTimer? _videoMouseTimer;
     private int _inactivityPromptRemaining;
     private readonly List<string> _videoFiles = new();
-    private readonly MediaContentService _mediaContentService;
-    private readonly CancellationTokenSource _mediaUpdateCancellation = new();
+    private MediaContentService? _mediaContentService;
+    private CancellationTokenSource? _mediaUpdateCancellation;
     private LibVLC? _libVlc;
     private MediaPlayer? _mediaPlayer;
     private Media? _currentMedia;
@@ -54,12 +54,22 @@ public partial class MainWindow : Window
     private IntPtr _xDisplay;
     private UIntPtr _xRootWindow;
     private bool _linuxMouseDetectionUnavailableLogged;
-    private readonly SnowfallControl _snowfall;
+    private SnowfallControl? _snowfall;
     private readonly bool[] _linuxKeyStates = new bool[256];
 
     public MainWindow()
     {
         InitializeComponent();
+        if (Design.IsDesignMode)
+            return;
+
+        InitializeRuntime();
+    }
+
+    private void InitializeRuntime()
+    {
+        _videoFolder = GetVideoFolder();
+        _mediaUpdateCancellation = new CancellationTokenSource();
         _snowfall = new SnowfallControl();
         Grid.SetRowSpan(_snowfall, 2);
         _snowfall.ZIndex = 6;
@@ -75,7 +85,7 @@ public partial class MainWindow : Window
         this.Opened += MainWindow_Opened;
         this.Closed += MainWindow_Closed;
         MainFrame.Content = new MainPage();
-        _mediaContentService = new MediaContentService(VideoFolder);
+        _mediaContentService = new MediaContentService(_videoFolder);
 
         _inactivityTimer = new DispatcherTimer
         {
@@ -104,7 +114,7 @@ public partial class MainWindow : Window
     private void MainWindow_Opened(object? sender, EventArgs e)
     {
         this.Focus();
-        _mediaContentService.WriteDiagnostic($"Main window opened. Media directory: {VideoFolder}.");
+        _mediaContentService.WriteDiagnostic($"Main window opened. Media directory: {_videoFolder}.");
         _ = UpdateMediaContentAsync();
     }
 
@@ -151,7 +161,7 @@ public partial class MainWindow : Window
 
         ResetInactivityTimer();
 
-        if (ManualBarcodeFrame.IsVisible)
+        if (ManualBarcodeFrame.IsVisible || StoreSelectorFrame.IsVisible)
             return;
 
         if (VideoOverlay.IsVisible)
@@ -242,6 +252,7 @@ public partial class MainWindow : Window
            !ProductNotFoundFrame.IsVisible &&
            !SettingsFrame.IsVisible &&
            !ManualBarcodeFrame.IsVisible &&
+           !StoreSelectorFrame.IsVisible &&
            !AssistantPinErrorFrame.IsVisible;
 
     private void ShowInactivityPrompt()
@@ -311,6 +322,7 @@ public partial class MainWindow : Window
         ProductInfoFrame.Content = null;
         ProductNotFoundFrame.Content = null;
         ManualBarcodeFrame.Content = null;
+        StoreSelectorFrame.Content = null;
         AssistantLoginFrame.Content = null;
         SettingsFrame.Content = null;
         _frameBeforeError = null;
@@ -330,24 +342,24 @@ public partial class MainWindow : Window
         if (_videoPlaybackUnavailable)
             return;
 
-        if (!Directory.Exists(VideoFolder))
+        if (!Directory.Exists(_videoFolder))
         {
-            System.Diagnostics.Debug.WriteLine($"[Video] Directory does not exist: {VideoFolder}");
-            _mediaContentService.WriteDiagnostic($"Playback skipped: directory does not exist: {VideoFolder}.");
+            System.Diagnostics.Debug.WriteLine($"[Video] Directory does not exist: {_videoFolder}");
+            _mediaContentService.WriteDiagnostic($"Playback skipped: directory does not exist: {_videoFolder}.");
             return;
         }
 
         if (_videoFiles.Count == 0)
         {
-            _videoFiles.AddRange(Directory.EnumerateFiles(VideoFolder)
+            _videoFiles.AddRange(Directory.EnumerateFiles(_videoFolder)
                 .Where(IsVideoFile)
                 .OrderBy(path => Path.GetFileName(path), StringComparer.OrdinalIgnoreCase));
         }
 
         if (_videoFiles.Count == 0)
         {
-            System.Diagnostics.Debug.WriteLine($"[Video] No video files found in: {VideoFolder}");
-            _mediaContentService.WriteDiagnostic($"Playback skipped: no video files found in {VideoFolder}.");
+            System.Diagnostics.Debug.WriteLine($"[Video] No video files found in: {_videoFolder}");
+            _mediaContentService.WriteDiagnostic($"Playback skipped: no video files found in {_videoFolder}.");
             return;
         }
 
@@ -917,8 +929,30 @@ public partial class MainWindow : Window
 
     private void SettingsButton_Click(object? sender, RoutedEventArgs e)
     {
+        var settings = new Settings();
+        settings.StoreSelectionRequested += OpenStoreSelector;
+        SettingsFrame.Content = settings;
         ShowFrame(SettingsFrame);
-        SettingsFrame.Content = new Settings();
+    }
+
+    private void OpenStoreSelector(StoreSelectorView selector)
+    {
+        if (VideoOverlay.IsVisible)
+            HideVideo();
+
+        TakeBlurSnapshot();
+        selector.StoreChosen += CloseStoreSelector;
+        selector.Cancelled += CloseStoreSelector;
+        StoreSelectorFrame.Content = selector;
+        ShowFrame(StoreSelectorFrame);
+        BlurOverlay.IsVisible = true;
+    }
+
+    private void CloseStoreSelector()
+    {
+        StoreSelectorFrame.Content = null;
+        HideBlurDialog();
+        ShowFrame(SettingsFrame);
     }
 
     // ──────────────────────────────────────────────
@@ -935,6 +969,7 @@ public partial class MainWindow : Window
             ProductInfoFrame,
             SettingsFrame,
             ManualBarcodeFrame,
+            StoreSelectorFrame,
             AssistantPinErrorFrame
         };
 

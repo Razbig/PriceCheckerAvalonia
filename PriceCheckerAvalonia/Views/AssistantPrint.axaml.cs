@@ -13,6 +13,9 @@ namespace PriceCheckerAvalonia.Views
         public AssistantPrint()
         {
             InitializeComponent();
+            if (Design.IsDesignMode)
+                return;
+
             DataContext = new AssistantPrintViewModel();
 
             // subscribe to PrintStatus changes

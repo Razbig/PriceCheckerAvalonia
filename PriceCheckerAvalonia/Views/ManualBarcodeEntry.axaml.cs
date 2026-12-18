@@ -19,7 +19,8 @@ namespace PriceCheckerAvalonia.Views;
 
 public partial class ManualBarcodeEntry : UserControl
 {
-    private static readonly HttpClient ThumbnailHttpClient = new() { Timeout = TimeSpan.FromSeconds(8) };
+    private static readonly Lazy<HttpClient> ThumbnailHttpClient =
+        new(() => new HttpClient { Timeout = TimeSpan.FromSeconds(8) });
     private static readonly ConcurrentDictionary<string, Task<Bitmap?>> ThumbnailCache = new();
     private readonly LocalDatabase? _localDb;
     private readonly SemaphoreSlim _searchSemaphore = new(1, 1);
@@ -32,10 +33,17 @@ public partial class ManualBarcodeEntry : UserControl
     public event Action<string>? CodeSubmitted;
     public event Action? Cancelled;
 
+    public ManualBarcodeEntry() : this(null)
+    {
+    }
+
     public ManualBarcodeEntry(LocalDatabase? localDb)
     {
         _localDb = localDb;
         InitializeComponent();
+        if (Design.IsDesignMode)
+            return;
+
         BuildKeyboard();
         if (ResultsScrollViewer is { } resultsViewer)
             resultsViewer.SizeChanged += (_, _) => LayoutResults();
@@ -431,7 +439,7 @@ public partial class ManualBarcodeEntry : UserControl
             if (Uri.TryCreate(path, UriKind.Absolute, out var uri) &&
                 (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
             {
-                await using var response = await ThumbnailHttpClient.GetStreamAsync(uri);
+                await using var response = await ThumbnailHttpClient.Value.GetStreamAsync(uri);
                 using var buffer = new MemoryStream();
                 await response.CopyToAsync(buffer);
                 if (buffer.Length == 0)

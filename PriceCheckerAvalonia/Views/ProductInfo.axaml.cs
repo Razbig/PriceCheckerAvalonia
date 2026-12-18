@@ -13,7 +13,8 @@ namespace PriceCheckerAvalonia.Views;
 
 public partial class ProductInfo : UserControl
 {
-    private static readonly HttpClient ImageHttpClient = new() { Timeout = TimeSpan.FromSeconds(10) };
+    private static readonly Lazy<HttpClient> ImageHttpClient =
+        new(() => new HttpClient { Timeout = TimeSpan.FromSeconds(10) });
     private CancellationTokenSource? _imageLoadCancellation;
 
     public ProductInfo()
@@ -78,7 +79,7 @@ public partial class ProductInfo : UserControl
     {
         try
         {
-            var bytes = await ImageHttpClient.GetByteArrayAsync(uri, cancellationToken);
+            var bytes = await ImageHttpClient.Value.GetByteArrayAsync(uri, cancellationToken);
             var bitmap = await Task.Run(() =>
             {
                 using var stream = new MemoryStream(bytes);

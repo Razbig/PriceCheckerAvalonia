@@ -26,6 +26,12 @@ public partial class Settings : UserControl
     public Settings()
     {
         InitializeComponent();
+        if (Design.IsDesignMode)
+        {
+            _vm = new SettingsViewModel(null);
+            DataContext = _vm;
+            return;
+        }
 
         // Resolve Core LocalDatabase from App if available.
         var app = Avalonia.Application.Current as App;
@@ -83,16 +89,11 @@ public partial class Settings : UserControl
         AvaloniaXamlLoader.Load(this);
     }
 
-    private async void ChooseStore_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
-    {
-        var dialog = new StoreSelectorWindow(_vm);
-        var owner = (Avalonia.Application.Current?.ApplicationLifetime as
-            Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime)?.MainWindow;
+    public event Action<StoreSelectorView>? StoreSelectionRequested;
 
-        if (owner != null)
-            await dialog.ShowDialog(owner);
-        else
-            dialog.Show();
+    private void ChooseStore_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        StoreSelectionRequested?.Invoke(new StoreSelectorView(_vm));
     }
 
     private async Task FetchAndSaveMasterIpAsync(int shopId)
