@@ -68,7 +68,7 @@ public partial class MainWindow : Window
 
     private void InitializeRuntime()
     {
-        _videoFolder = GetVideoFolder();
+        _videoFolder = MediaStoragePaths.GetVideoFolder();
         _mediaUpdateCancellation = new CancellationTokenSource();
         _snowfall = new SnowfallControl();
         Grid.SetRowSpan(_snowfall, 2);
@@ -563,26 +563,6 @@ public partial class MainWindow : Window
 
             return false;
         }
-    }
-
-    private static string GetVideoFolder()
-    {
-        var configuredFolder = Environment.GetEnvironmentVariable("PRICECHECKER_VIDEO_DIRECTORY");
-        if (!string.IsNullOrWhiteSpace(configuredFolder))
-            return Path.GetFullPath(configuredFolder);
-
-        var userVideosFolder = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.MyVideos),
-            "videos");
-        if (Directory.Exists(userVideosFolder))
-            return userVideosFolder;
-
-        var appVideosFolder = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "PriceCheckerAvalonia",
-            "videos");
-        Directory.CreateDirectory(appVideosFolder);
-        return appVideosFolder;
     }
 
     private void HideVideo()

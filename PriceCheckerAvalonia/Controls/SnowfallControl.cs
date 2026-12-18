@@ -17,7 +17,7 @@ public enum SnowflakeStyle
 
 public sealed class SnowfallControl : Control
 {
-    private const int FlakeCount = 145;
+    private const int FlakeCount = 72;
     private SnowflakeStyle _style = SnowflakeStyle.SimpleSvg;
     private static readonly Point[] BoldSector =
     {

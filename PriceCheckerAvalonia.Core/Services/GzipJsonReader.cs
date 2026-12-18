@@ -12,64 +12,143 @@ public static class GzipJsonReader
 {
     public static async Task<T?> DeserializeAsync<T>(Stream source, CancellationToken cancellationToken = default)
     {
-        using var payload = new MemoryStream();
-        await source.CopyToAsync(payload, cancellationToken);
-        payload.Position = 0;
+        ArgumentNullException.ThrowIfNull(source);
+
+        var prefix = new byte[4];
+        var prefixLength = 0;
+        while (prefixLength < prefix.Length)
+        {
+            var read = await source.ReadAsync(prefix.AsMemory(prefixLength), cancellationToken);
+            if (read == 0)
+                break;
+            prefixLength += read;
+        }
 
         var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
-        T? result = default;
+        if (IsZipArchive(prefix, prefixLength))
+            return await DeserializeZipAsync<T>(source, prefix, prefixLength, options, cancellationToken);
 
+        using var replayStream = new PrefixStream(prefix, prefixLength, source);
+        if (prefixLength >= 2 && prefix[0] == 0x1f && prefix[1] == 0x8b)
+        {
+            using var gzip = new GZipStream(replayStream, CompressionMode.Decompress, leaveOpen: true);
+            return await JsonSerializer.DeserializeAsync<T>(gzip, options, cancellationToken);
+        }
+
+        return await JsonSerializer.DeserializeAsync<T>(replayStream, options, cancellationToken);
+    }
+
+    private static bool IsZipArchive(byte[] prefix, int length)
+        => length >= 4 && prefix[0] == (byte)'P' && prefix[1] == (byte)'K' &&
+           ((prefix[2] == 3 && prefix[3] == 4) ||
+            (prefix[2] == 5 && prefix[3] == 6) ||
+            (prefix[2] == 7 && prefix[3] == 8));
+
+    private static async Task<T?> DeserializeZipAsync<T>(
+        Stream source,
+        byte[] prefix,
+        int prefixLength,
+        JsonSerializerOptions options,
+        CancellationToken cancellationToken)
+    {
+        var temporaryPath = Path.Combine(Path.GetTempPath(), $"PriceChecker-{Guid.NewGuid():N}.zip");
         try
         {
-            payload.Position = 0;
-            using var zip = new ZipArchive(payload, ZipArchiveMode.Read, leaveOpen: true);
-            var entry = zip.Entries.FirstOrDefault(item =>
-                            item.FullName.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
-                        ?? zip.Entries.FirstOrDefault();
-            if (entry != null)
+            await using (var archiveFile = new FileStream(
+                temporaryPath,
+                FileMode.CreateNew,
+                FileAccess.ReadWrite,
+                FileShare.None,
+                81920,
+                FileOptions.Asynchronous | FileOptions.SequentialScan))
             {
+                await archiveFile.WriteAsync(prefix.AsMemory(0, prefixLength), cancellationToken);
+                await source.CopyToAsync(archiveFile, 81920, cancellationToken);
+                archiveFile.Position = 0;
+
+                using var archive = new ZipArchive(archiveFile, ZipArchiveMode.Read, leaveOpen: true);
+                var entry = archive.Entries.FirstOrDefault(item =>
+                                item.FullName.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
+                            ?? archive.Entries.FirstOrDefault();
+                if (entry == null)
+                    return default;
+
                 await using var entryStream = entry.Open();
-                result = await JsonSerializer.DeserializeAsync<T>(entryStream, options, cancellationToken);
+                return await JsonSerializer.DeserializeAsync<T>(entryStream, options, cancellationToken);
             }
         }
-        catch (OperationCanceledException)
+        finally
         {
-            throw;
+            try
+            {
+                File.Delete(temporaryPath);
+            }
+            catch (IOException)
+            {
+            }
+            catch (UnauthorizedAccessException)
+            {
+            }
         }
-        catch (InvalidDataException)
+    }
+
+    private sealed class PrefixStream : Stream
+    {
+        private readonly byte[] _prefix;
+        private readonly int _prefixLength;
+        private readonly Stream _source;
+        private int _prefixPosition;
+
+        public PrefixStream(byte[] prefix, int prefixLength, Stream source)
         {
-        }
-        catch (Exception)
-        {
+            _prefix = prefix;
+            _prefixLength = prefixLength;
+            _source = source;
         }
 
-        if (result != null)
-            return result;
-
-        try
+        public override bool CanRead => _source.CanRead;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position
         {
-            payload.Position = 0;
-            using var gzip = new GZipStream(payload, CompressionMode.Decompress, leaveOpen: true);
-            using var decompressed = new MemoryStream();
-            await gzip.CopyToAsync(decompressed, cancellationToken);
-            decompressed.Position = 0;
-            result = await JsonSerializer.DeserializeAsync<T>(decompressed, options, cancellationToken);
-        }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch (InvalidDataException)
-        {
-        }
-        catch (Exception)
-        {
+            get => throw new NotSupportedException();
+            set => throw new NotSupportedException();
         }
 
-        if (result != null)
-            return result;
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            var prefixCount = Math.Min(count, _prefixLength - _prefixPosition);
+            if (prefixCount > 0)
+            {
+                Array.Copy(_prefix, _prefixPosition, buffer, offset, prefixCount);
+                _prefixPosition += prefixCount;
+            }
 
-        payload.Position = 0;
-        return await JsonSerializer.DeserializeAsync<T>(payload, options, cancellationToken);
+            return prefixCount == count
+                ? prefixCount
+                : prefixCount + _source.Read(buffer, offset + prefixCount, count - prefixCount);
+        }
+
+        public override async ValueTask<int> ReadAsync(
+            Memory<byte> buffer,
+            CancellationToken cancellationToken = default)
+        {
+            var prefixCount = Math.Min(buffer.Length, _prefixLength - _prefixPosition);
+            if (prefixCount > 0)
+            {
+                _prefix.AsMemory(_prefixPosition, prefixCount).CopyTo(buffer);
+                _prefixPosition += prefixCount;
+            }
+
+            return prefixCount == buffer.Length
+                ? prefixCount
+                : prefixCount + await _source.ReadAsync(buffer[prefixCount..], cancellationToken);
+        }
+
+        public override void Flush() => throw new NotSupportedException();
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
     }
 }

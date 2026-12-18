@@ -64,7 +64,6 @@ namespace PriceCheckerAvalonia.ViewModels
         }
 
         private Store? _selectedStore;
-        private bool _suppressSelectionSave;
         public Store? SelectedStore
         {
             get => _selectedStore;
@@ -72,18 +71,6 @@ namespace PriceCheckerAvalonia.ViewModels
             {
                 if (_selectedStore == value) return;
                 _selectedStore = value;
-                if (!_suppressSelectionSave && value != null && _localDb != null)
-                {
-                    try
-                    {
-                        _localDb.SetShop(value.ShopId, value.ShopName);
-                    }
-                    catch (Microsoft.Data.Sqlite.SqliteException)
-                    {
-                        // База може тимчасово бути зайнята фоновою синхронізацією.
-                        // Завдання зміни магазину не має аварійно закривати налаштування.
-                    }
-                }
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(SelectedStoreDisplayName));
                 OnPropertyChanged(nameof(StoreActionText));
@@ -120,7 +107,6 @@ namespace PriceCheckerAvalonia.ViewModels
 
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
-                _suppressSelectionSave = true;
                 _isPrint32 = data.printType == "32";
                 OnPropertyChanged(nameof(IsPrint32));
                 OnPropertyChanged(nameof(IsPrint39));
@@ -132,7 +118,6 @@ namespace PriceCheckerAvalonia.ViewModels
                     RefreshFilteredStores();
                     SelectedStore = selectedStore;
                 }
-                _suppressSelectionSave = false;
             });
         }
 
@@ -177,7 +162,6 @@ namespace PriceCheckerAvalonia.ViewModels
                 await Dispatcher.UIThread.InvokeAsync(() =>
                 {
                     var selectedStore = SelectedStore;
-                    _suppressSelectionSave = true;
                     Stores.Clear();
                     foreach (var store in stores)
                         Stores.Add(store);
@@ -193,7 +177,6 @@ namespace PriceCheckerAvalonia.ViewModels
                         SelectedStore = matchingStore;
                     }
                     RefreshFilteredStores();
-                    _suppressSelectionSave = false;
                 });
                 return true;
             }

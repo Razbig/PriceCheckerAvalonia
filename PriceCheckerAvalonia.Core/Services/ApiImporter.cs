@@ -52,61 +52,76 @@ namespace PriceCheckerAvalonia.Core.Services
             var imagesDir = Path.Combine(Environment.CurrentDirectory, "images");
             Directory.CreateDirectory(imagesDir);
 
-            var products = new List<Product>();
+            var importedCount = 0;
+            _localDb.UpsertProducts(ConvertProducts(
+                root.Products,
+                count => importedCount = count));
 
-            foreach (var p in root.Products)
-            {
-                try
-                {
-                    var articleRaw = p.Article ?? string.Empty;
-                    // remove non-digit characters
-                    var digits = new string(articleRaw.Where(char.IsDigit).ToArray());
-                    if (!int.TryParse(digits, out var articleInt))
-                    {
-                        _logger.LogWarning("Skipping product with invalid article '{ArticleRaw}'", articleRaw);
-                        continue;
-                    }
-
-                    var prod = new Product
-                    {
-                        Article = articleInt,
-                        Barcode = digits,
-                        Name = p.Name ?? string.Empty,
-                        Category = p.Category ?? string.Empty,
-                        Price = 0.0,
-                        Country = p.GetCharacteristicValue("Країна") ?? string.Empty,
-                        Brand = p.GetCharacteristicValue("Торговельна марка") ?? string.Empty,
-                        ProductType = p.GetCharacteristicValue("Вид продукції") ?? string.Empty,
-                        StockQty = 0,
-                        UpdatedAt = DateTime.UtcNow
-                    };
-
-                    var imageUrl = p.Media?.Url;
-                    if (!string.IsNullOrWhiteSpace(imageUrl))
-                    {
-                        // Store image URL in DB; actual download will be performed later when the product is scanned
-                        prod.ImagePath = imageUrl;
-                    }
-
-                    products.Add(prod);
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogWarning(ex, "Failed to process product entry");
-                }
-            }
-
-            if (products.Any())
-            {
-                _localDb.UpsertProducts(products);
-                _logger.LogInformation("Imported {Count} products from {Url}", products.Count, url);
-            }
+            if (importedCount > 0)
+                _logger.LogInformation("Imported {Count} products from {Url}", importedCount, url);
             else
-            {
                 _logger.LogInformation("No valid products to import from {Url}", url);
-            }
 
-            return products.Count;
+            return importedCount;
+        }
+
+        private IEnumerable<Product> ConvertProducts(
+            IEnumerable<ProductDto> products,
+            Action<int> updateImportedCount)
+        {
+            var importedCount = 0;
+            updateImportedCount(importedCount);
+
+            foreach (var productDto in products)
+            {
+                var product = ConvertProduct(productDto);
+                if (product == null)
+                    continue;
+
+                updateImportedCount(++importedCount);
+                yield return product;
+            }
+        }
+
+        private Product? ConvertProduct(ProductDto productDto)
+        {
+            try
+            {
+                var articleRaw = productDto.Article ?? string.Empty;
+                var digits = new string(articleRaw.Where(char.IsDigit).ToArray());
+                if (!int.TryParse(digits, out var articleInt))
+                {
+                    _logger.LogWarning("Skipping product with invalid article '{ArticleRaw}'", articleRaw);
+                    return null;
+                }
+
+                var product = new Product
+                {
+                    Article = articleInt,
+                    Barcode = digits,
+                    Name = productDto.Name ?? string.Empty,
+                    Category = productDto.Category ?? string.Empty,
+                    Price = 0.0,
+                    Country = productDto.GetCharacteristicValue("Країна") ?? string.Empty,
+                    Brand = productDto.GetCharacteristicValue("Торговельна марка") ?? string.Empty,
+                    ProductType = productDto.GetCharacteristicValue("Вид продукції") ?? string.Empty,
+                    StockQty = 0,
+                    UpdatedAt = DateTime.UtcNow
+                };
+
+                var imageUrl = productDto.Media?.Url;
+                if (!string.IsNullOrWhiteSpace(imageUrl))
+                {
+                    product.ImagePath = imageUrl;
+                }
+
+                return product;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Failed to process product entry");
+                return null;
+            }
         }
 
         public async Task<IEnumerable<Product>> LoadProductsFromJsonAsync(string path)

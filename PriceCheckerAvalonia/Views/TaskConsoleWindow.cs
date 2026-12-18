@@ -89,7 +89,7 @@ public sealed class TaskConsoleWindow : Window
             }),
             new TaskDefinition("Оновити розповсюджувачі", async () =>
             {
-                var service = new PriceCheckerAvalonia.Services.MediaContentService(GetVideoFolder());
+                var service = new PriceCheckerAvalonia.Services.MediaContentService(PriceCheckerAvalonia.Services.MediaStoragePaths.GetVideoFolder());
                 var files = await service.UpdateAsync();
                 return $"Розповсюджувачі оновлені. Завантажено файлів: {files.Count}.";
             })
@@ -349,26 +349,6 @@ public sealed class TaskConsoleWindow : Window
         return DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var date)
             ? date.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss")
             : value;
-    }
-
-    private static string GetVideoFolder()
-    {
-        var configuredFolder = Environment.GetEnvironmentVariable("PRICECHECKER_VIDEO_DIRECTORY");
-        if (!string.IsNullOrWhiteSpace(configuredFolder))
-            return Path.GetFullPath(configuredFolder);
-
-        var userVideosFolder = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.MyVideos),
-            "videos");
-        if (Directory.Exists(userVideosFolder))
-            return userVideosFolder;
-
-        var appVideosFolder = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "PriceCheckerAvalonia",
-            "videos");
-        Directory.CreateDirectory(appVideosFolder);
-        return appVideosFolder;
     }
 
     private sealed record TaskDefinition(string Name, Func<Task<string>> Execute);

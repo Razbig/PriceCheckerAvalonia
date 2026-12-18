@@ -5,12 +5,10 @@ using Avalonia.Layout;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media.Imaging;
 using PriceCheckerAvalonia.Core.Model;
-using PriceCheckerAvalonia.Core.Services;
-using System.Collections.Concurrent;
+using PriceCheckerAvalonia.Services;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Net.Http;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -19,10 +17,7 @@ namespace PriceCheckerAvalonia.Views;
 
 public partial class ManualBarcodeEntry : UserControl
 {
-    private static readonly Lazy<HttpClient> ThumbnailHttpClient =
-        new(() => new HttpClient { Timeout = TimeSpan.FromSeconds(8) });
-    private static readonly ConcurrentDictionary<string, Task<Bitmap?>> ThumbnailCache = new();
-    private readonly LocalDatabase? _localDb;
+    private readonly PriceCheckerAvalonia.Core.Services.LocalDatabase? _localDb;
     private readonly SemaphoreSlim _searchSemaphore = new(1, 1);
     private bool _isUkrainian = true;
     private CancellationTokenSource? _searchCancellation;
@@ -37,7 +32,7 @@ public partial class ManualBarcodeEntry : UserControl
     {
     }
 
-    public ManualBarcodeEntry(LocalDatabase? localDb)
+    public ManualBarcodeEntry(PriceCheckerAvalonia.Core.Services.LocalDatabase? localDb)
     {
         _localDb = localDb;
         InitializeComponent();
@@ -415,52 +410,16 @@ public partial class ManualBarcodeEntry : UserControl
     {
         try
         {
-            var bitmapTask = ThumbnailCache.GetOrAdd(path, LoadThumbnailAsync);
-            var bitmap = await bitmapTask;
-            if (bitmap == null)
-                ((ICollection<KeyValuePair<string, Task<Bitmap?>>>)ThumbnailCache)
-                    .Remove(new KeyValuePair<string, Task<Bitmap?>>(path, bitmapTask));
-
+            var bitmap = await ThumbnailCacheService.LoadAsync(path, 128);
             if (bitmap != null && Equals(image.Tag, path))
             {
                 image.Source = bitmap;
                 placeholder.IsVisible = false;
             }
         }
-        catch
+        catch (Exception ex)
         {
-        }
-    }
-
-    private static async Task<Bitmap?> LoadThumbnailAsync(string path)
-    {
-        try
-        {
-            if (Uri.TryCreate(path, UriKind.Absolute, out var uri) &&
-                (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
-            {
-                await using var response = await ThumbnailHttpClient.Value.GetStreamAsync(uri);
-                using var buffer = new MemoryStream();
-                await response.CopyToAsync(buffer);
-                if (buffer.Length == 0)
-                    return null;
-
-                buffer.Position = 0;
-                return Bitmap.DecodeToWidth(buffer, 128);
-            }
-
-            var localPath = Uri.TryCreate(path, UriKind.Absolute, out uri) && uri.IsFile
-                ? uri.LocalPath
-                : path;
-            if (!File.Exists(localPath))
-                return null;
-
-            await using var stream = File.OpenRead(localPath);
-            return Bitmap.DecodeToWidth(stream, 128);
-        }
-        catch
-        {
-            return null;
+            System.Diagnostics.Debug.WriteLine($"[Thumbnail] Failed to load image '{path}': {ex}");
         }
     }
 

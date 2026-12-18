@@ -4,17 +4,15 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Media.Imaging;
 using System;
 using System.IO;
-using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using PriceCheckerAvalonia.Core.Model;
+using PriceCheckerAvalonia.Services;
 
 namespace PriceCheckerAvalonia.Views;
 
 public partial class ProductInfo : UserControl
 {
-    private static readonly Lazy<HttpClient> ImageHttpClient =
-        new(() => new HttpClient { Timeout = TimeSpan.FromSeconds(10) });
     private CancellationTokenSource? _imageLoadCancellation;
 
     public ProductInfo()
@@ -53,47 +51,24 @@ public partial class ProductInfo : UserControl
         ProductType.Text = string.IsNullOrEmpty(product.ProductType) ? "Вид продукції: -" : $"Вид продукції: {product.ProductType}";
         Brand.Text = string.IsNullOrEmpty(product.Brand) ? "" : $"Торгова марка: {product.Brand}";
 
-        if (!string.IsNullOrEmpty(product.ImagePath))
-        {
-            try
-            {
-                var path = product.ImagePath;
-                if (System.IO.File.Exists(path))
-                {
-                    ProductImage.Source = new Bitmap(path);
-                }
-                else if (Uri.TryCreate(path, UriKind.Absolute, out var uri) &&
-                         (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
-                {
-                    _ = LoadRemoteImageAsync(uri, _imageLoadCancellation.Token);
-                }
-            }
-            catch
-            {
-                // ignore image loading errors
-            }
-        }
+        if (!string.IsNullOrWhiteSpace(product.ImagePath))
+            _ = LoadProductImageAsync(product.ImagePath, _imageLoadCancellation.Token);
     }
 
-    private async Task LoadRemoteImageAsync(Uri uri, CancellationToken cancellationToken)
+    private async Task LoadProductImageAsync(string path, CancellationToken cancellationToken)
     {
         try
         {
-            var bytes = await ImageHttpClient.Value.GetByteArrayAsync(uri, cancellationToken);
-            var bitmap = await Task.Run(() =>
-            {
-                using var stream = new MemoryStream(bytes);
-                return Bitmap.DecodeToWidth(stream, 600);
-            }, cancellationToken);
-
-            if (!cancellationToken.IsCancellationRequested)
+            var bitmap = await ThumbnailCacheService.LoadAsync(path, 600, cancellationToken);
+            if (bitmap != null && !cancellationToken.IsCancellationRequested)
                 ProductImage.Source = bitmap;
         }
         catch (OperationCanceledException)
         {
         }
-        catch
+        catch (Exception ex)
         {
+            System.Diagnostics.Debug.WriteLine($"[ProductImage] Failed to load image '{path}': {ex}");
         }
     }
 
