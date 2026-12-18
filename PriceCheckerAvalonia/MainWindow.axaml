@@ -159,8 +159,6 @@
 							ZIndex="4"/>
 
 			<ContentControl x:Name="AssistantLoginFrame"
-							Width="1200" Height="750"
-							VerticalAlignment="Center" HorizontalAlignment="Center"
 							Grid.Row="1"
 							IsVisible="False"
 							ZIndex="4"/>

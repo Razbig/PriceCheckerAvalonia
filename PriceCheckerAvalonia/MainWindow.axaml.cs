@@ -727,6 +727,11 @@ public partial class MainWindow : Window
 
     private void OpenAssistantPrint()
     {
+        AssistantLoginFrame.Width = double.NaN;
+        AssistantLoginFrame.Height = double.NaN;
+        AssistantLoginFrame.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch;
+        AssistantLoginFrame.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Stretch;
+
         var printViewModel = new AssistantPrintViewModel();
 
         AssistantLoginFrame.Content = new AssistantPrint
@@ -842,6 +847,10 @@ public partial class MainWindow : Window
     {
         TakeBlurSnapshot();
         ShowFrame(AssistantLoginFrame);
+        AssistantLoginFrame.Width = 1200;
+        AssistantLoginFrame.Height = 750;
+        AssistantLoginFrame.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center;
+        AssistantLoginFrame.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center;
         var assistantLogin = new AssistantLogin();
         assistantLogin.PinSubmitted += AssistantLogin_PinSubmitted;
         AssistantLoginFrame.Content = assistantLogin;

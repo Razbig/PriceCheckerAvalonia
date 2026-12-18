@@ -61,7 +61,7 @@
                        Grid.Row="2"
                        Text="Введіть назву або штрихкод"
                        FontFamily="Montserrat"
-                       FontSize="16"
+                       FontSize="20"
                        Foreground="#737373"
                        VerticalAlignment="Center" />
 

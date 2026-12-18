@@ -1,11 +1,14 @@
 ﻿using System;
 using System.ComponentModel;
-using System.IO;
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using System.Threading.Tasks;
 using System.Windows.Input;
 using Avalonia.Media.Imaging;
+using Avalonia.Threading;
 using PriceCheckerAvalonia.Core.Model;
 using PriceCheckerAvalonia.Helpers;
+using PriceCheckerAvalonia.Services;
 
 namespace PriceCheckerAvalonia.ViewModels
 {
@@ -24,25 +27,7 @@ namespace PriceCheckerAvalonia.ViewModels
         public string ArticleText => Product.Article?.ToString() ?? Product.Barcode;
 
         private Bitmap? _imageBitmap;
-        public Bitmap? ImageBitmap
-        {
-            get
-            {
-                if (_imageBitmap is null && !string.IsNullOrWhiteSpace(Product.ImagePath) && File.Exists(Product.ImagePath))
-                {
-                    try
-                    {
-                        _imageBitmap = new Bitmap(Product.ImagePath);
-                    }
-                    catch
-                    {
-                        // якщо файл пошкоджений/не картинка — просто без фото
-                        _imageBitmap = null;
-                    }
-                }
-                return _imageBitmap;
-            }
-        }
+        public Bitmap? ImageBitmap => _imageBitmap;
 
         private int _quantity = 1;
         public int Quantity
@@ -81,6 +66,30 @@ namespace PriceCheckerAvalonia.ViewModels
             IncreaseCommand = new RelayCommand(() => Quantity++);
             DecreaseCommand = new RelayCommand(() => Quantity--, () => Quantity > 1);
             RemoveCommand = new RelayCommand(() => RemoveRequested?.Invoke(this));
+            _ = LoadImageAsync(Product.ImagePath);
+        }
+
+        private async Task LoadImageAsync(string? imagePath)
+        {
+            if (string.IsNullOrWhiteSpace(imagePath))
+                return;
+
+            try
+            {
+                var bitmap = await ThumbnailCacheService.LoadAsync(imagePath, 128);
+                if (bitmap == null)
+                    return;
+
+                await Dispatcher.UIThread.InvokeAsync(() =>
+                {
+                    _imageBitmap = bitmap;
+                    OnPropertyChanged(nameof(ImageBitmap));
+                });
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[PrintProductImage] Failed to load image '{imagePath}': {ex}");
+            }
         }
 
         public event PropertyChangedEventHandler? PropertyChanged;

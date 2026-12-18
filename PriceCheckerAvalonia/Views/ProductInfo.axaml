@@ -128,15 +128,15 @@
                                 <!-- Характеристики -->
                                 <StackPanel>
                                     <TextBlock Text="Категорія: Овочі"
-                                               FontSize="18" Foreground="#202123" Margin="0,0,0,10"/>
+                                               FontSize="22" Foreground="#202123" Margin="0,0,0,10"/>
                                     <TextBlock Text="Країна: Україна"
-                                               FontSize="18" Foreground="#202123" Margin="0,0,0,10"/>
+                                               FontSize="22" Foreground="#202123" Margin="0,0,0,10"/>
                                     <TextBlock x:Name="ProductType"
                                                Text="Вид продукції: ..."
-                                               FontSize="18" Foreground="#202123" Margin="0,0,0,10"/>
+                                               FontSize="22" Foreground="#202123" Margin="0,0,0,10"/>
                                     <TextBlock x:Name="Brand"
                                                Text="Торгова марка: ..."
-                                               FontSize="18" Foreground="#202123"/>
+                                               FontSize="22" Foreground="#202123"/>
                                 </StackPanel>
 
                             </StackPanel>
@@ -190,7 +190,7 @@
                 <Border Width="1222" Height="70" Background="White" CornerRadius="18" Margin="0,25,0,0">
                     <TextBlock Text="Піднесіть штрих-код товару до сканера щоб дізнатися його ціну"
                                FontFamily="Montserrat"
-                               FontSize="16"
+                               FontSize="22"
                                Foreground="#202123"
                                HorizontalAlignment="Center"
                                VerticalAlignment="Center"
