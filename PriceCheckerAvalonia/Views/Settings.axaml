@@ -3,15 +3,41 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              Background="Transparent">
 
-    <Viewbox Stretch="Uniform" StretchDirection="Both" MaxWidth="1100" MaxHeight="800">
+    <Grid RowDefinitions="*,Auto" Margin="36,20">
+    <Viewbox Grid.Row="0" Stretch="Uniform" StretchDirection="Both" MaxWidth="1100" MaxHeight="800">
         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
 
-            <TextBlock Text="Налаштування планшету"
-                       FontSize="54" FontWeight="Bold"
-                       Foreground="{DynamicResource ColorAccentWiolet}"
-                       TextAlignment="Center"
-                       Width="1200"
-                       TextWrapping="Wrap"/>
+            <Grid Width="1200" ColumnDefinitions="*,Auto">
+                <TextBlock Text="Налаштування планшету"
+                           FontSize="54" FontWeight="Bold"
+                           Foreground="{DynamicResource ColorAccentWiolet}"
+                           TextAlignment="Center"
+                           Width="1200"
+                           TextWrapping="Wrap"/>
+                <Button Grid.Column="1"
+                        Width="64" Height="64"
+                        Cursor="Hand"
+                        Click="ToggleSnowfall_Click"
+                        ToolTip.Tip="{Binding SnowfallToggleText}"
+                        Background="White"
+                        BorderBrush="#009CDF"
+                        BorderThickness="2"
+                        CornerRadius="12"
+                        Padding="12">
+                    <Grid>
+                        <Path Data="M18,2 L18,34 M4,10 L32,26 M32,10 L4,26 M18,2 L14,6 M18,2 L22,6 M18,34 L14,30 M18,34 L22,30 M4,10 L10,10 M4,10 L6,16 M32,10 L26,10 M32,10 L30,16 M4,26 L10,26 M4,26 L6,20 M32,26 L26,26 M32,26 L30,20"
+                              Stroke="#009CDF"
+                              StrokeThickness="2.5"
+                              StrokeLineCap="Round"/>
+                        <Path x:Name="SnowflakeStrike"
+                              Data="M4,4 L32,32"
+                              Stroke="#DD2B2B"
+                              StrokeThickness="3"
+                              StrokeLineCap="Round"
+                              IsVisible="False"/>
+                    </Grid>
+                </Button>
+            </Grid>
 
             <Grid Margin="0,50,0,0" ColumnDefinitions="Auto,*" ColumnSpacing="32">
                 <TextBlock Text="МАГАЗИН В ЯКОМУ ВСТАНОВЛЕНО ПЛАНШЕТ:"
@@ -70,93 +96,64 @@
                 </Border>
             </DockPanel>
 
-            <!-- Кнопки внизу -->
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="20" Margin="0,48,0,0">
-                <Button Width="300" Height="90"
-                        Cursor="Hand"
-                        Click="ShowSystemSettings_Click"
-                        Background="White"
-                        BorderBrush="#009CDF"
-                        BorderThickness="2"
-                        CornerRadius="16"
-                        Padding="0">
-                    <TextBlock Text="Системні налаштування"
-                               Foreground="#009CDF"
-                               FontSize="28"
-                               FontFamily="Montserrat"
-                               FontWeight="Bold"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center"/>
-                </Button>
-
-                <Button Width="220" Height="90"
-                        Cursor="Hand"
-                        Click="ShowAdmin_Click"
-                        Background="White"
-                        BorderBrush="#DD2B2B"
-                        BorderThickness="2"
-                        CornerRadius="16"
-                        Padding="0">
-                    <TextBlock Text="Адмін"
-                               Foreground="#DD2B2B"
-                               FontSize="24"
-                               FontFamily="Montserrat"
-                               FontWeight="Bold"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center"/>
-                </Button>
-                <Button Width="300" Height="90"
-                        Cursor="Hand"
-                        Click="ShowTaskConsole_Click"
-                        Background="#F3F3F3"
-                        BorderBrush="#009CDF"
-                        BorderThickness="1"
-                        CornerRadius="16"
-                        Padding="0">
-                    <TextBlock Text="Консоль завдань"
-                               Foreground="#009CDF"
-                               FontSize="22"
-                               FontFamily="Montserrat"
-                               FontWeight="Bold"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center"/>
-                </Button>
-
-                <Button Width="300" Height="90"
-                        Cursor="Hand"
-                        Click="CheckUpdates_Click"
-                        Background="White"
-                        BorderBrush="#009CDF"
-                        BorderThickness="2"
-                        CornerRadius="16"
-                        Padding="0">
-                    <TextBlock Text="Перевірити оновлення"
-                               Foreground="#009CDF"
-                               FontSize="20"
-                               FontFamily="Montserrat"
-                               FontWeight="Bold"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center"/>
-                </Button>
-
-                <Button Width="266" Height="90"
-                        Cursor="Hand"
-                        Click="SaveSettings_Click"
-                        Background="#009CDF"
-                        BorderThickness="0"
-                        CornerRadius="16"
-                        Padding="0">
-                    <TextBlock Text="Зберегти"
-                               Foreground="White"
-                               FontSize="32"
-                               FontFamily="Montserrat"
-                               FontWeight="Bold"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center"/>
-                </Button>
-            </StackPanel>
-
         </StackPanel>
     </Viewbox>
+
+    <Grid Grid.Row="1" RowDefinitions="76,76" RowSpacing="12">
+        <Button Grid.Row="0" Width="266" Height="76"
+                HorizontalAlignment="Center"
+                Cursor="Hand"
+                Click="SaveSettings_Click"
+                IsEnabled="{Binding HasChanges}"
+                Background="#009CDF"
+                BorderThickness="0"
+                CornerRadius="16"
+                Padding="0">
+            <TextBlock Text="Зберегти"
+                       Foreground="White"
+                       FontSize="32"
+                       FontFamily="Montserrat"
+                       FontWeight="Bold"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center"/>
+        </Button>
+
+        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="20">
+            <Button Width="300" Height="76"
+                    Cursor="Hand"
+                    Click="CheckUpdates_Click"
+                    Background="White"
+                    BorderBrush="#009CDF"
+                    BorderThickness="2"
+                    CornerRadius="16"
+                    Padding="0">
+                <TextBlock Text="Перевірити оновлення"
+                           Foreground="#009CDF"
+                           FontSize="20"
+                           FontFamily="Montserrat"
+                           FontWeight="Bold"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"/>
+            </Button>
+
+            <Button Width="280" Height="76"
+                    Cursor="Hand"
+                    Click="ShowAdministration_Click"
+                    Background="White"
+                    BorderBrush="#939392"
+                    BorderThickness="2"
+                    CornerRadius="16"
+                    Padding="0">
+                <TextBlock Text="Адміністрування"
+                           Foreground="#202123"
+                           FontSize="24"
+                           FontFamily="Montserrat"
+                           FontWeight="Bold"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"/>
+            </Button>
+        </StackPanel>
+    </Grid>
+    </Grid>
 
 </UserControl>

@@ -1,7 +1,6 @@
 ﻿using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
-using Avalonia.Threading;
 using System;
 using System.IO;
 using PriceCheckerAvalonia.Core.Services;
@@ -61,17 +60,10 @@ namespace PriceCheckerAvalonia
                 desktop.MainWindow = new MainWindow();
             }
 
-            // Check for updates in background without blocking UI
-            try
-            {
-                _ = CheckForUpdatesAtStartupAsync();
-            }
-            catch
-            {
-                // Ignore update check errors during startup
-            }
-
             base.OnFrameworkInitializationCompleted();
+
+            // Check for updates in background without blocking UI
+            _ = CheckForUpdatesAtStartupAsync();
 
             if (LocalDb != null)
             {
@@ -98,17 +90,12 @@ namespace PriceCheckerAvalonia
                 if (info == null)
                     return;
 
-                await Dispatcher.UIThread.InvokeAsync(() =>
-                {
-                    if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
-                    {
-                        var wnd = new UpdateWindow(
-                            info,
-                            updateService);
+                var downloaded = await updateService
+                    .DownloadUpdateAsync(info)
+                    .ConfigureAwait(false);
 
-                        _ = wnd.ShowDialog(desktop.MainWindow);
-                    }
-                });
+                if (downloaded)
+                    updateService.ApplyUpdateAndRestart(info);
             }
             catch
             {

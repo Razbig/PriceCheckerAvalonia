@@ -37,6 +37,7 @@ public partial class MainWindow : Window
     private const int InactivityPromptSeconds = 20;
     private const int LeftMouseButton = 0x01;
     private string _videoFolder = string.Empty;
+    private bool _assistantAuthenticated;
     private DispatcherTimer? _inactivityTimer;
     private DispatcherTimer? _inactivityPromptTimer;
     private DispatcherTimer? _videoMouseTimer;
@@ -71,6 +72,19 @@ public partial class MainWindow : Window
         _videoFolder = MediaStoragePaths.GetVideoFolder();
         _mediaUpdateCancellation = new CancellationTokenSource();
         _snowfall = new SnowfallControl();
+        try
+        {
+            var snowfallEnabled = !string.Equals(
+                (Application.Current as App)?.LocalDb?.GetSetting("snowfall_enabled"),
+                "false",
+                StringComparison.OrdinalIgnoreCase);
+            SetSnowfallEnabled(snowfallEnabled);
+        }
+        catch
+        {
+            SetSnowfallEnabled(true);
+        }
+
         Grid.SetRowSpan(_snowfall, 2);
         _snowfall.ZIndex = 6;
         MainRootGrid.Children.Insert(0, _snowfall);
@@ -163,6 +177,17 @@ public partial class MainWindow : Window
 
         if (ManualBarcodeFrame.IsVisible || StoreSelectorFrame.IsVisible)
             return;
+
+        var settingsShortcut = e.Key == Key.N &&
+            (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Shift)) ==
+            (KeyModifiers.Control | KeyModifiers.Shift);
+        if (settingsShortcut)
+        {
+            e.Handled = true;
+            if (!SettingsFrame.IsVisible)
+                OpenSettings();
+            return;
+        }
 
         if (VideoOverlay.IsVisible)
         {
@@ -680,6 +705,8 @@ public partial class MainWindow : Window
 
         if (AssistantLoginFrame.IsVisible && barcode == "1234")
         {
+            _assistantAuthenticated = true;
+            SettingsButton.IsVisible = true;
             OpenAssistantPrint();
             return;
         }
@@ -688,7 +715,8 @@ public partial class MainWindow : Window
         {
             ShowErrorPopup(
                 "Помилка ідентифікації асистента",
-                "Спробуйте ще раз");
+                "Спробуйте ще раз",
+                isAssistantError: true);
             return;
         }
 
@@ -746,7 +774,8 @@ public partial class MainWindow : Window
 
     public void ShowErrorPopup(
         string title = "Товар не знайдено",
-        string message = "Спробуйте ще раз або зверніться до співробітника")
+        string message = "Спробуйте ще раз або зверніться до співробітника",
+        bool isAssistantError = false)
     {
         if (!ProductNotFoundFrame.IsVisible)
         {
@@ -762,7 +791,7 @@ public partial class MainWindow : Window
         TakeBlurSnapshot();
         ShowFrame(ProductNotFoundFrame);
         BlurOverlay.IsVisible = true;
-        ProductNotFoundFrame.Content = new ProductNotFound(title, message);
+        ProductNotFoundFrame.Content = new ProductNotFound(title, message, isAssistantError);
     }
 
     public void CloseErrorPopup()
@@ -806,6 +835,7 @@ public partial class MainWindow : Window
     public void CloseAssistant()
     {
         HideBlurDialog();
+        _assistantAuthenticated = false;
         // Закриваємо фрейм асистента
         AssistantLoginFrame.IsVisible = false;
         AssistantLoginFrame.Content = null;
@@ -824,6 +854,15 @@ public partial class MainWindow : Window
     public void SetMainFrameVisible(bool visible)
     {
         MainFrame.IsVisible = visible;
+    }
+
+    public void SetSnowfallEnabled(bool enabled)
+    {
+        if (_snowfall == null)
+            return;
+
+        _snowfall.IsSnowfallEnabled = enabled;
+        _snowfall.IsVisible = enabled;
     }
 
     public void NavigateToPage(Control page)
@@ -845,6 +884,11 @@ public partial class MainWindow : Window
 
     private void OpenAssistant_Click(object? sender, RoutedEventArgs e)
     {
+        OpenAssistantLogin();
+    }
+
+    private void OpenAssistantLogin()
+    {
         TakeBlurSnapshot();
         ShowFrame(AssistantLoginFrame);
         AssistantLoginFrame.Width = 1200;
@@ -857,7 +901,8 @@ public partial class MainWindow : Window
 
         CloseAssistantButton.IsVisible = true;
         OpenAssistantButton.IsVisible = false;
-        SettingsButton.IsVisible = true;
+        _assistantAuthenticated = false;
+        SettingsButton.IsVisible = false;
     }
 
     private void AssistantLogin_PinSubmitted(string pinCode)
@@ -917,6 +962,14 @@ public partial class MainWindow : Window
     }
 
     private void SettingsButton_Click(object? sender, RoutedEventArgs e)
+    {
+        if (!_assistantAuthenticated)
+            return;
+
+        OpenSettings();
+    }
+
+    private void OpenSettings()
     {
         var settings = new Settings();
         settings.StoreSelectionRequested += OpenStoreSelector;

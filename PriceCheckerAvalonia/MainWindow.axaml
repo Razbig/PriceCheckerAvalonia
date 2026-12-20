@@ -46,16 +46,6 @@
 
 					<StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
 
-						<!-- Індикатор сканера -->
-						<Border Background="White" BorderBrush="{DynamicResource ColorScannerBlue}"
-								BorderThickness="2" CornerRadius="10"
-								Width="64" Height="64" Margin="0,0,16,0">
-							<StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-								<Rectangle Width="36" Height="12" Fill="#3A99FF"/>
-								<Rectangle Width="36" Height="12" Fill="#FFDA2C"/>
-							</StackPanel>
-						</Border>
-
 						<Button x:Name="ManualBarcodeButton"
 								Cursor="Hand"
 								ToolTip.Tip="Ввести штрихкод"

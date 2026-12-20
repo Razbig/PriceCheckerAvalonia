@@ -1,5 +1,6 @@
 ﻿using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Shapes;
 using Avalonia.Markup.Xaml;
 using System;
 using System.Linq;
@@ -30,6 +31,7 @@ public partial class Settings : UserControl
         {
             _vm = new SettingsViewModel(null);
             DataContext = _vm;
+            UpdateSnowfallToggleIcon();
             return;
         }
 
@@ -80,8 +82,26 @@ public partial class Settings : UserControl
         _coreDbInstance = coreDb;
         _vm = new SettingsViewModel(coreDb);
         DataContext = _vm;
+        _vm.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(SettingsViewModel.IsSnowfallEnabled))
+                UpdateSnowfallToggleIcon();
+        };
+        UpdateSnowfallToggleIcon();
 
         _ = _vm.InitializeAsync();
+    }
+
+    private void ToggleSnowfall_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        _vm.IsSnowfallEnabled = !_vm.IsSnowfallEnabled;
+    }
+
+    private void UpdateSnowfallToggleIcon()
+    {
+        var strike = this.FindControl<Path>("SnowflakeStrike");
+        if (strike != null)
+            strike.IsVisible = !_vm.IsSnowfallEnabled;
     }
 
     private void InitializeComponent()
@@ -143,6 +163,9 @@ public partial class Settings : UserControl
 
     private async void SaveSettings_Click(object sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
+        if (!_vm.HasChanges)
+            return;
+
         try
         {
             string printType = "32";
@@ -154,14 +177,22 @@ public partial class Settings : UserControl
                 printType = "32";
 
             if (_coreDbInstance != null)
-            {
-                try { _coreDbInstance.SetPrintTypeDefault(printType); } catch { }
-            }
+                _coreDbInstance.SetPrintTypeDefault(printType);
 
             var selected = _vm.SelectedStore;
             if (selected != null && _coreDbInstance != null)
+                _coreDbInstance.SetShop(selected.ShopId, selected.ShopName);
+
+            if (_coreDbInstance != null)
             {
-                try { _coreDbInstance.SetShop(selected.ShopId, selected.ShopName); } catch { }
+                _coreDbInstance.SetSetting("snowfall_enabled", _vm.IsSnowfallEnabled ? "true" : "false");
+                _vm.MarkChangesSaved();
+
+                var mainWindow = Avalonia.Application.Current?.ApplicationLifetime
+                    is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop
+                    ? desktop.MainWindow as MainWindow
+                    : null;
+                mainWindow?.SetSnowfallEnabled(_vm.IsSnowfallEnabled);
             }
 
             try
@@ -173,67 +204,6 @@ public partial class Settings : UserControl
             }
             catch { }
 
-            try
-            {
-                var sb = new StringBuilder();
-                if (_coreDbInstance != null)
-                {
-                    using var conn = _coreDbInstance.OpenConnection();
-                    conn.Open();
-                    using var cmd = conn.CreateCommand();
-                    cmd.CommandText = "SELECT key, value FROM sync_meta";
-                    using var rdr = cmd.ExecuteReader();
-                    while (rdr.Read())
-                    {
-                        var k = rdr.IsDBNull(0) ? string.Empty : rdr.GetString(0);
-                        var v = rdr.IsDBNull(1) ? string.Empty : rdr.GetString(1);
-                        sb.AppendLine($"{k} = {v}");
-                        Debug.WriteLine($"sync_meta: {k} = {v}");
-                    }
-                }
-
-                var output = new StringBuilder();
-                output.AppendLine($"Saved printType: {printType}");
-                var sel = _vm.SelectedStore;
-                if (sel != null)
-                    output.AppendLine($"Selected store: {sel.ShopId} - {sel.ShopName}");
-                else
-                    output.AppendLine("Selected store: (none)");
-                output.AppendLine("---");
-
-                try
-                {
-                    if (_coreDbInstance != null)
-                    {
-                        output.AppendLine($"GetShopId(): {_coreDbInstance.GetShopId()}");
-                        output.AppendLine($"GetShopName(): {_coreDbInstance.GetShopName()}");
-                        output.AppendLine($"GetPrintTypeDefault(): {_coreDbInstance.GetPrintTypeDefault()}");
-                        output.AppendLine($"master_ip (GetSetting): {_coreDbInstance.GetSetting("master_ip")}");
-                    }
-                    else
-                    {
-                        var app = Avalonia.Application.Current as App;
-                        var ad = app?.LocalDb;
-                        if (ad != null)
-                        {
-                            output.AppendLine($"GetShopId(): {ad.GetShopId()}");
-                            output.AppendLine($"GetShopName(): {ad.GetShopName()}");
-                            output.AppendLine($"GetPrintTypeDefault(): {ad.GetPrintTypeDefault()}");
-                            output.AppendLine($"master_ip (GetSetting): {ad.GetSetting("master_ip")}");
-                        }
-                    }
-                }
-                catch { }
-
-                output.AppendLine("--- sync_meta rows ---");
-                if (sb.Length > 0)
-                    output.Append(sb.ToString());
-                else
-                    output.AppendLine("(sync_meta is empty)");
-
-                await ShowSystemSettingsAsync(output.ToString());
-            }
-            catch { }
         }
         catch { }
 
@@ -292,7 +262,7 @@ public partial class Settings : UserControl
         }
     }
 
-    private async void ShowTaskConsole_Click(object sender, Avalonia.Interactivity.RoutedEventArgs e)
+    private async void ShowTaskConsole_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
         if (_coreDbInstance == null)
         {
@@ -306,7 +276,7 @@ public partial class Settings : UserControl
         await new TaskConsoleWindow(_coreDbInstance).ShowDialog(owner!);
     }
 
-    private async void ShowSystemSettings_Click(object sender, Avalonia.Interactivity.RoutedEventArgs e)
+    private async void ShowSystemSettings_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
         try
         {
@@ -389,7 +359,7 @@ public partial class Settings : UserControl
         await dlg.ShowDialog(owner!);
     }
 
-    private async void ShowAdmin_Click(object sender, Avalonia.Interactivity.RoutedEventArgs e)
+    private async void ShowAdmin_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
         try
         {
@@ -478,6 +448,50 @@ public partial class Settings : UserControl
             await dialog.ShowDialog(owner!);
         }
         catch { }
+    }
+
+    private async void ShowAdministration_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        Window? dialog = null;
+
+        var viewTablesButton = new Button { Content = "Перегляд таблиць", Height = 56, Margin = new Thickness(0, 0, 0, 12) };
+        var taskConsoleButton = new Button { Content = "Консоль завдань", Height = 56, Margin = new Thickness(0, 0, 0, 12) };
+        var systemSettingsButton = new Button { Content = "Системні налаштування", Height = 56 };
+
+        dialog = new Window
+        {
+            Title = "Адміністрування",
+            Width = 420,
+            SizeToContent = Avalonia.Controls.SizeToContent.Height,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Content = new StackPanel
+            {
+                Margin = new Thickness(24),
+                Spacing = 12,
+                Children = { viewTablesButton, taskConsoleButton, systemSettingsButton }
+            }
+        };
+
+        viewTablesButton.Click += (_, args) =>
+        {
+            dialog.Close();
+            ShowAdmin_Click(sender, args);
+        };
+        taskConsoleButton.Click += (_, args) =>
+        {
+            dialog.Close();
+            ShowTaskConsole_Click(sender, args);
+        };
+        systemSettingsButton.Click += (_, args) =>
+        {
+            dialog.Close();
+            ShowSystemSettings_Click(sender, args);
+        };
+
+        var owner = Avalonia.Application.Current?.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop
+            ? desktop.MainWindow as Window
+            : null;
+        await dialog.ShowDialog(owner!);
     }
 
     private async Task ShowTableTopRowsAsync(string tableName)

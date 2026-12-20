@@ -20,6 +20,33 @@ namespace PriceCheckerAvalonia.ViewModels
         public ObservableCollection<Store> FilteredStores { get; } = new();
         private bool _isLoadingStores;
         private string _storeSearchText = string.Empty;
+        private bool _isInitialized;
+        private string _originalPrintType = "32";
+        private int _originalShopId;
+        private bool _originalSnowfallEnabled = true;
+        private bool _isSnowfallEnabled = true;
+
+        public bool HasChanges => _isInitialized &&
+            (IsPrint32 != (_originalPrintType == "32") ||
+             (SelectedStore?.ShopId ?? 0) != _originalShopId ||
+             IsSnowfallEnabled != _originalSnowfallEnabled);
+
+        public bool IsSnowfallEnabled
+        {
+            get => _isSnowfallEnabled;
+            set
+            {
+                if (_isSnowfallEnabled == value) return;
+                _isSnowfallEnabled = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(SnowfallToggleText));
+                OnPropertyChanged(nameof(HasChanges));
+            }
+        }
+
+        public string SnowfallToggleText => IsSnowfallEnabled
+            ? "Вимкнути снігопад"
+            : "Увімкнути снігопад";
 
         public string StoreSearchText
         {
@@ -46,11 +73,9 @@ namespace PriceCheckerAvalonia.ViewModels
             {
                 if (_isPrint32 == value) return;
                 _isPrint32 = value;
-                // persist
-                if (_localDb != null)
-                    _localDb.SetPrintTypeDefault(value ? "32" : "39");
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(IsPrint39));
+                OnPropertyChanged(nameof(HasChanges));
             }
         }
 
@@ -74,6 +99,7 @@ namespace PriceCheckerAvalonia.ViewModels
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(SelectedStoreDisplayName));
                 OnPropertyChanged(nameof(StoreActionText));
+                OnPropertyChanged(nameof(HasChanges));
             }
         }
 
@@ -92,17 +118,22 @@ namespace PriceCheckerAvalonia.ViewModels
                 var printType = "32";
                 var shopId = 0;
                 var shopName = string.Empty;
+                var snowfallEnabled = true;
                 try
                 {
                     printType = _localDb.GetPrintTypeDefault();
                     shopId = _localDb.GetShopId();
                     shopName = _localDb.GetShopName();
+                    snowfallEnabled = !string.Equals(
+                        _localDb.GetSetting("snowfall_enabled"),
+                        "false",
+                        StringComparison.OrdinalIgnoreCase);
                 }
                 catch
                 {
                     // Temporary database locking must not block the settings screen.
                 }
-                return (printType, shopId, shopName);
+                return (printType, shopId, shopName, snowfallEnabled);
             });
 
             await Dispatcher.UIThread.InvokeAsync(() =>
@@ -110,6 +141,9 @@ namespace PriceCheckerAvalonia.ViewModels
                 _isPrint32 = data.printType == "32";
                 OnPropertyChanged(nameof(IsPrint32));
                 OnPropertyChanged(nameof(IsPrint39));
+                _isSnowfallEnabled = data.snowfallEnabled;
+                OnPropertyChanged(nameof(IsSnowfallEnabled));
+                OnPropertyChanged(nameof(SnowfallToggleText));
 
                 if (data.shopId != 0)
                 {
@@ -118,7 +152,21 @@ namespace PriceCheckerAvalonia.ViewModels
                     RefreshFilteredStores();
                     SelectedStore = selectedStore;
                 }
+
+                _originalPrintType = data.printType;
+                _originalShopId = data.shopId;
+                _originalSnowfallEnabled = data.snowfallEnabled;
+                _isInitialized = true;
+                OnPropertyChanged(nameof(HasChanges));
             });
+        }
+
+        public void MarkChangesSaved()
+        {
+            _originalPrintType = IsPrint32 ? "32" : "39";
+            _originalShopId = SelectedStore?.ShopId ?? 0;
+            _originalSnowfallEnabled = IsSnowfallEnabled;
+            OnPropertyChanged(nameof(HasChanges));
         }
 
         public async Task<bool> LoadStoresFromRemoteAsync()

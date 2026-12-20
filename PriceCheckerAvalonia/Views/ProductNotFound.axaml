@@ -45,7 +45,8 @@
                            TextWrapping="Wrap"
                            Margin="0,0,0,40"/>
 
-                <Image Source="/Assets/Product_with_barcode.png"
+                <Image x:Name="ErrorImage"
+                       Source="/Assets/Product_with_barcode.png"
                        Width="255" Height="140"
                        Stretch="Uniform"
                        HorizontalAlignment="Center"

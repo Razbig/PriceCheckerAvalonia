@@ -19,6 +19,8 @@ public sealed class SnowfallControl : Control
 {
     private const int FlakeCount = 72;
     private SnowflakeStyle _style = SnowflakeStyle.SimpleSvg;
+    private bool _isSnowfallEnabled = true;
+    private bool _isAttached;
     private static readonly Point[] BoldSector =
     {
         new(1, 0),
@@ -55,6 +57,24 @@ public sealed class SnowfallControl : Control
         }
     }
 
+    public bool IsSnowfallEnabled
+    {
+        get => _isSnowfallEnabled;
+        set
+        {
+            if (_isSnowfallEnabled == value)
+                return;
+
+            _isSnowfallEnabled = value;
+            if (value && _isAttached)
+                _timer.Start();
+            else
+                _timer.Stop();
+
+            InvalidateVisual();
+        }
+    }
+
     public SnowfallControl()
     {
         IsHitTestVisible = false;
@@ -64,11 +84,14 @@ public sealed class SnowfallControl : Control
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
-        _timer.Start();
+        _isAttached = true;
+        if (IsSnowfallEnabled)
+            _timer.Start();
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
+        _isAttached = false;
         _timer.Stop();
         base.OnDetachedFromVisualTree(e);
     }
@@ -77,7 +100,7 @@ public sealed class SnowfallControl : Control
     {
         base.Render(context);
 
-        if (Bounds.Width <= 0 || Bounds.Height <= 0)
+        if (!IsSnowfallEnabled || Bounds.Width <= 0 || Bounds.Height <= 0)
             return;
 
         EnsureFlakes();
@@ -262,6 +285,9 @@ public sealed class SnowfallControl : Control
 
     private void UpdateSnowfall()
     {
+        if (!IsSnowfallEnabled)
+            return;
+
         EnsureFlakes();
 
         var elapsed = _timer.Interval.TotalSeconds;
