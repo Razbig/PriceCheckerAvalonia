@@ -28,11 +28,14 @@ public partial class ProductInfo : UserControl
         _imageLoadCancellation?.Dispose();
         _imageLoadCancellation = new CancellationTokenSource();
 
+        HeaderText.Text = product.NationalCashback ? "НАЦІОНАЛЬНИЙ КЕШБЕК" : "ПРО ТОВАР";
         ProductName.Text = product.Name ?? string.Empty;
         ProductArticle.Text = $"артикул: {product.Article} /";
+        // "0" приходить замість одиниці в кількох товарів
+        var unit = string.IsNullOrWhiteSpace(product.BaseUnit) || product.BaseUnit == "0" ? "шт." : product.BaseUnit;
         ProductAvailability.Text = product.StockQty <= 0
             ? "відсутній"
-            : $"в наявності {product.StockQty} шт.";
+            : $"в наявності {product.StockQty} {unit}";
         ProductAvailability.Foreground = product.StockQty <= 0
             ? Avalonia.Media.Brushes.Red
             : Avalonia.Media.Brushes.Gray;
@@ -53,6 +56,8 @@ public partial class ProductInfo : UserControl
                 MidpointRounding.AwayFromZero);
             DiscountText.Text = $"-{discountPercent:0}%";
         }
+        Category.Text = string.IsNullOrEmpty(product.Category) ? "Категорія: -" : $"Категорія: {product.Category}";
+        Country.Text = string.IsNullOrEmpty(product.Country) ? "Країна: -" : $"Країна: {product.Country}";
         ProductType.Text = string.IsNullOrEmpty(product.ProductType) ? "Вид продукції: -" : $"Вид продукції: {product.ProductType}";
         Brand.Text = string.IsNullOrEmpty(product.Brand) ? "" : $"Торгова марка: {product.Brand}";
 

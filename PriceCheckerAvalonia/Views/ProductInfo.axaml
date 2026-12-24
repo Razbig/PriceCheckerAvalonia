@@ -35,7 +35,8 @@
                                     <GradientStop Color="#5DCAF9" Offset="1"/>
                                 </LinearGradientBrush>
                             </Border.Background>
-                            <TextBlock Text="НАЦІОНАЛЬНИЙ КЕШБЕК"
+                            <TextBlock x:Name="HeaderText"
+                                       Text="ПРО ТОВАР"
                                        FontFamily="Montserrat"
                                        FontWeight="Bold"
                                        FontSize="22"
@@ -127,9 +128,11 @@
 
                                 <!-- Характеристики -->
                                 <StackPanel>
-                                    <TextBlock Text="Категорія: Овочі"
+                                    <TextBlock x:Name="Category"
+                                               Text="Категорія: ..."
                                                FontSize="22" Foreground="#202123" Margin="0,0,0,10"/>
-                                    <TextBlock Text="Країна: Україна"
+                                    <TextBlock x:Name="Country"
+                                               Text="Країна: ..."
                                                FontSize="22" Foreground="#202123" Margin="0,0,0,10"/>
                                     <TextBlock x:Name="ProductType"
                                                Text="Вид продукції: ..."

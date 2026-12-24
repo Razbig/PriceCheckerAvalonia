@@ -14,8 +14,8 @@ namespace PriceCheckerAvalonia.Services;
 public sealed class MediaContentService
 {
     private const string Server = "https://pim.almi.odesa.ua/RetailHelper/hs/selfcheckout/media/";
-    private const string Login = "PriceChecker";
-    private const string Password = "PassPriceChecker";
+    internal const string Login = "PriceChecker";
+    internal const string Password = "PassPriceChecker";
     private const string PosId = "1001";
     private const long MinimumFileSize = 100_000;
     private const string CodeField = "Код";

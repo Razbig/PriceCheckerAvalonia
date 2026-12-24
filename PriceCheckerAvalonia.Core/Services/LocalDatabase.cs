@@ -164,7 +164,15 @@ namespace PriceCheckerAvalonia.Core.Services
                     quantity      REAL NOT NULL,
                     last_modified TEXT NOT NULL
                 );
+
+                CREATE TABLE IF NOT EXISTS national_cashback (
+                    article INTEGER PRIMARY KEY
+                );
             """);
+
+            // Версію БД не підвищуємо: попередній реліз не відкриває базу з новішою версією
+            if (!ColumnExists(conn, "products", "base_unit"))
+                conn.Execute("ALTER TABLE products ADD COLUMN base_unit TEXT;");
 
             conn.Execute("""
                 CREATE VIRTUAL TABLE IF NOT EXISTS products_fts
@@ -350,6 +358,8 @@ namespace PriceCheckerAvalonia.Core.Services
             p.brand AS Brand,
             p.product_type AS ProductType,
             p.stock_qty AS StockQty,
+            p.base_unit AS BaseUnit,
+            EXISTS (SELECT 1 FROM national_cashback nc WHERE nc.article = tb.id_article) AS NationalCashback,
             p.image_path AS ImagePath,
             p.updated_at AS UpdatedAt
         FROM t_bar tb
@@ -439,6 +449,8 @@ namespace PriceCheckerAvalonia.Core.Services
             p.brand AS Brand,
             p.product_type AS ProductType,
             p.stock_qty AS StockQty,
+            p.base_unit AS BaseUnit,
+            EXISTS (SELECT 1 FROM national_cashback nc WHERE nc.article = tb.id_article) AS NationalCashback,
             p.image_path AS ImagePath,
             p.updated_at AS UpdatedAt
         FROM t_bar tb
@@ -485,6 +497,9 @@ namespace PriceCheckerAvalonia.Core.Services
                     p.brand AS Brand,
                     p.product_type AS ProductType,
                     p.stock_qty AS StockQty,
+                    p.base_unit AS BaseUnit,
+                    EXISTS (SELECT 1 FROM national_cashback nc
+                            WHERE nc.article = CAST(p.barcode AS INTEGER)) AS NationalCashback,
                     p.image_path AS ImagePath,
                     p.updated_at AS UpdatedAt
                 FROM (
@@ -735,6 +750,20 @@ namespace PriceCheckerAvalonia.Core.Services
             return changedCount;
         }
 
+        public void ReplaceNationalCashback(IEnumerable<int> articles)
+        {
+            ExecuteWriteRetry(() =>
+            {
+                using var conn = OpenConnection();
+                using var tx = conn.BeginTransaction();
+                conn.Execute("DELETE FROM national_cashback;", transaction: tx);
+                conn.Execute(
+                    "INSERT OR IGNORE INTO national_cashback (article) VALUES (@article);",
+                    articles.Select(article => new { article }), tx);
+                tx.Commit();
+            });
+        }
+
         public DateTime? GetLatestStockLastModified()
         {
             using var conn = OpenConnection();
@@ -785,6 +814,7 @@ namespace PriceCheckerAvalonia.Core.Services
                         p.Brand,
                         ProductType = p.ProductType,
                         StockQty = p.StockQty,
+                        p.BaseUnit,
                         ImagePath = p.ImagePath,
                         UpdatedAt = p.UpdatedAt
                     };
@@ -792,10 +822,10 @@ namespace PriceCheckerAvalonia.Core.Services
                     conn.Execute("""
                         INSERT INTO products
                             (barcode, name, price, category, country, brand,
-                             product_type, stock_qty, image_path, updated_at)
+                             product_type, stock_qty, base_unit, image_path, updated_at)
                         VALUES
                             (@Barcode, @Name, @Price, @Category, @Country, @Brand,
-                             @ProductType, @StockQty, @ImagePath, @UpdatedAt)
+                             @ProductType, @StockQty, @BaseUnit, @ImagePath, @UpdatedAt)
                         ON CONFLICT(barcode) DO UPDATE SET
                             name         = excluded.name,
                             price        = excluded.price,
@@ -804,6 +834,7 @@ namespace PriceCheckerAvalonia.Core.Services
                             brand        = excluded.brand,
                             product_type = excluded.product_type,
                             stock_qty    = excluded.stock_qty,
+                            base_unit    = excluded.base_unit,
                             image_path   = excluded.image_path,
                             updated_at   = excluded.updated_at
                     """, param, tx);

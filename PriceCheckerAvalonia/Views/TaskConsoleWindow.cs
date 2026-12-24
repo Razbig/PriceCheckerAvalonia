@@ -74,6 +74,12 @@ public sealed class TaskConsoleWindow : Window
                 var count = await importer.ImportFromGzipJsonUrlAsync(ProductsUrl);
                 return $"Товари завантажені. Імпортовано товарів: {count}.";
             }),
+            new TaskDefinition("Типи цінників", async () =>
+            {
+                var service = new PriceCheckerAvalonia.Services.PriceTagTypeSyncService(localDb);
+                var count = await service.SyncAsync();
+                return $"Типи цінників оновлено. Товарів з національним кешбеком: {count}.";
+            }),
             new TaskDefinition("Синхронізація штрихкодів (t_bar)", async () =>
             {
                 var count = await BarSyncHelper.FetchAndUpsertBarsAsync(localDb);

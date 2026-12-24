@@ -103,6 +103,7 @@ namespace PriceCheckerAvalonia.Core.Services
                     Brand = productDto.GetCharacteristicValue("Торговельна марка") ?? string.Empty,
                     ProductType = productDto.GetCharacteristicValue("Вид продукції") ?? string.Empty,
                     StockQty = 0,
+                    BaseUnit = productDto.BaseUnit,
                     UpdatedAt = DateTime.UtcNow
                 };
 

@@ -14,6 +14,7 @@ public sealed class BackgroundTaskScheduler : IDisposable
     [
         new("Синхронізація залишків у склад", null),
         new("Завдання товарів", TimeSpan.FromDays(1)),
+        new("Типи цінників", TimeSpan.FromDays(1)),
         new("Синхронізація штрихкодів (t_bar)", TimeSpan.FromMinutes(30))
     ];
 
