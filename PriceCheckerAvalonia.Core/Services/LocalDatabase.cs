@@ -712,7 +712,8 @@ namespace PriceCheckerAvalonia.Core.Services
             });
         }
 
-        public int UpsertStockRecords(IEnumerable<StockArchiveRecord> records)
+        // isFullFile: товари, яких немає у повному файлі, прибираються, залишок стає 0
+        public int UpsertStockRecords(IReadOnlyCollection<StockArchiveRecord> records, bool isFullFile = false)
         {
             var changedCount = 0;
             ExecuteWriteRetry(() =>
@@ -751,6 +752,21 @@ namespace PriceCheckerAvalonia.Core.Services
                             record.Quantity,
                             ArticleCode = record.Article.ToString(CultureInfo.InvariantCulture)
                         }, tx);
+                    }
+
+                    if (isFullFile)
+                    {
+                        var missing = conn.Query<int>("SELECT article FROM stock_archive;", transaction: tx)
+                            .Except(records.Select(record => record.Article));
+
+                        foreach (var article in missing)
+                        {
+                            changedCount += conn.Execute(
+                                "DELETE FROM stock_archive WHERE article = @article;", new { article }, tx);
+                            conn.Execute(
+                                "UPDATE products SET stock_qty = 0 WHERE barcode = @code;",
+                                new { code = article.ToString(CultureInfo.InvariantCulture) }, tx);
+                        }
                     }
 
                     tx.Commit();

@@ -58,7 +58,7 @@ public sealed class StockArchiveSyncService
         if (records.Count == 0 && sourceRecords.Count > 0)
             throw new InvalidDataException("The stock archive contains no records with valid stock data.");
 
-        var changedCount = _localDb.UpsertStockRecords(records);
+        var changedCount = _localDb.UpsertStockRecords(records, isFullFile: records.Count > 0);
         if (records.Count > 0)
             SaveCursor(shopId, records.Max(record => record.LastModified));
         return (records.Count, changedCount);
