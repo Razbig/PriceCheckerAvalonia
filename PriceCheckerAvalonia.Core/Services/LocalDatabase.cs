@@ -682,12 +682,25 @@ namespace PriceCheckerAvalonia.Core.Services
             return int.TryParse(v, out var id) ? id : 0;
         }
 
+        // Зміна магазину: ціни, залишки та IP майстра попереднього магазину очищуються
         public void SetShop(int id, string name)
         {
             ExecuteWriteRetry(() =>
             {
                 using var conn = OpenConnection();
                 using var tx = conn.BeginTransaction();
+                var previousId = conn.QueryFirstOrDefault<string>(
+                    "SELECT value FROM sync_meta WHERE key = 'shop_id';", transaction: tx);
+                if (previousId != id.ToString(CultureInfo.InvariantCulture))
+                {
+                    conn.Execute("""
+                        DELETE FROM t_bar;
+                        DELETE FROM stock_archive;
+                        UPDATE products SET stock_qty = 0 WHERE stock_qty <> 0;
+                        DELETE FROM sync_meta WHERE key IN ('master_ip', 'stock_updates_from');
+                    """, transaction: tx);
+                }
+
                 conn.Execute("""
                     INSERT INTO sync_meta(key, value) VALUES('shop_id', @id)
                     ON CONFLICT(key) DO UPDATE SET value = excluded.value

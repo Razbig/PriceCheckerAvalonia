@@ -42,6 +42,10 @@ namespace PriceCheckerAvalonia.Core.Services
                 ORDER BY t_bar.bar, t_price_list.fromdate DESC, t_price.id_price_list DESC
             ")).ToList();
 
+            // Магазин змінили під час завантаження
+            if (localDb.GetSetting("master_ip") != masterIp)
+                return 0;
+
             if (bars.Any())
             {
                 localDb.ReplaceBars(bars);

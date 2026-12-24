@@ -82,6 +82,10 @@ public sealed class TaskConsoleWindow : Window
             }),
             new TaskDefinition("Синхронізація штрихкодів (t_bar)", async () =>
             {
+                if (localDb.GetShopId() > 0 && string.IsNullOrEmpty(localDb.GetSetting("master_ip")) &&
+                    !await PriceCheckerAvalonia.Services.MasterIpService.UpdateAsync(localDb))
+                    throw new InvalidOperationException("Не вдалося отримати IP майстра магазину.");
+
                 var count = await BarSyncHelper.FetchAndUpsertBarsAsync(localDb);
                 return $"Синхронізація завершена. Оновлено записів: {count}.";
             }),

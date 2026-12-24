@@ -58,6 +58,10 @@ public sealed class StockArchiveSyncService
         if (records.Count == 0 && sourceRecords.Count > 0)
             throw new InvalidDataException("The stock archive contains no records with valid stock data.");
 
+        // Магазин змінили під час завантаження
+        if (_localDb.GetShopId() != shopId)
+            return (0, 0);
+
         var changedCount = _localDb.UpsertStockRecords(records, isFullFile: records.Count > 0);
         if (records.Count > 0)
             SaveCursor(shopId, records.Max(record => record.LastModified));
@@ -104,7 +108,7 @@ public sealed class StockArchiveSyncService
                 break;
         }
 
-        if (records.Count == 0)
+        if (records.Count == 0 || _localDb.GetShopId() != shopId)
             return (0, 0);
 
         var changedCount = _localDb.UpsertStockRecords(records.Values);

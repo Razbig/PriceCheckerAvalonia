@@ -7,8 +7,6 @@ using System.Linq;
 using System.Diagnostics;
 using System.Text;
 using System.Threading.Tasks;
-using System.Net.Http;
-using System.Text.Json;
 using System.Collections.Generic;
 using Microsoft.Data.Sqlite;
 using Avalonia.Styling;
@@ -21,6 +19,14 @@ namespace PriceCheckerAvalonia.Views;
 
 public partial class Settings : UserControl
 {
+    // Дані, що залежать від магазину
+    private static readonly string[] ShopTasks =
+    [
+        "Синхронізація штрихкодів (t_bar)",
+        "Синхронізація залишків у склад",
+        "Зміни залишків"
+    ];
+
     private readonly SettingsViewModel _vm;
     private PriceCheckerAvalonia.Core.Services.LocalDatabase? _coreDbInstance;
 
@@ -116,48 +122,16 @@ public partial class Settings : UserControl
         StoreSelectionRequested?.Invoke(new StoreSelectorView(_vm));
     }
 
-    private async Task FetchAndSaveMasterIpAsync(int shopId)
+    private static async Task ReloadShopDataAsync(PriceCheckerAvalonia.Core.Services.LocalDatabase localDb)
     {
-        if (_coreDbInstance == null) return;
-
         try
         {
-            using var http = new HttpClient();
-            http.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Basic", "UHJpY2VDaGVja2VyOlBhc3NQcmljZUNoZWNrZXI=");
-            http.DefaultRequestHeaders.Accept.Add(new System.Net.Http.Headers.MediaTypeWithQualityHeaderValue("application/json"));
-
-            var payload = new { stock = shopId.ToString() };
-            var json = JsonSerializer.Serialize(payload);
-
-            var req = new HttpRequestMessage(HttpMethod.Get, "https://pim.almi.odesa.ua/RetailHelper/hs/api/shops/getMaster")
-            {
-                Content = new StringContent(json, Encoding.UTF8, "application/json")
-            };
-
-            var resp = await http.SendAsync(req);
-            resp.EnsureSuccessStatusCode();
-            var body = await resp.Content.ReadAsStringAsync();
-
-            try
-            {
-                using var doc = JsonDocument.Parse(body);
-                if (doc.RootElement.TryGetProperty("data", out var data) && data.TryGetProperty("master_ip", out var mip))
-                {
-                    var masterIp = mip.GetString() ?? string.Empty;
-                    if (!string.IsNullOrEmpty(masterIp))
-                    {
-                        _coreDbInstance.SetSetting("master_ip", masterIp);
-                    }
-                }
-            }
-            catch
-            {
-                // ignore parsing
-            }
+            foreach (var taskName in ShopTasks)
+                await TaskConsoleWindow.RunTaskInBackgroundAsync(localDb, taskName);
         }
-        catch
+        catch (Exception ex)
         {
-            // ignore network errors
+            Debug.WriteLine($"[Settings] Shop data reload failed: {ex}");
         }
     }
 
@@ -180,8 +154,12 @@ public partial class Settings : UserControl
                 _coreDbInstance.SetPrintTypeDefault(printType);
 
             var selected = _vm.SelectedStore;
-            if (selected != null && _coreDbInstance != null)
-                _coreDbInstance.SetShop(selected.ShopId, selected.ShopName);
+            var shopChanged = false;
+            if (selected != null && _coreDbInstance is { } localDb)
+            {
+                shopChanged = selected.ShopId != localDb.GetShopId();
+                await Task.Run(() => localDb.SetShop(selected.ShopId, selected.ShopName));
+            }
 
             if (_coreDbInstance != null)
             {
@@ -197,9 +175,12 @@ public partial class Settings : UserControl
 
             try
             {
-                if (selected != null)
+                if (selected != null && _coreDbInstance != null)
                 {
-                    await FetchAndSaveMasterIpAsync(selected.ShopId);
+                    if (shopChanged)
+                        _ = Task.Run(() => ReloadShopDataAsync(_coreDbInstance));
+                    else
+                        await PriceCheckerAvalonia.Services.MasterIpService.UpdateAsync(_coreDbInstance);
                 }
             }
             catch { }
