@@ -80,6 +80,21 @@ namespace PriceCheckerAvalonia.Core.Services
             """, new { Limit = Math.Clamp(limit, 1, 500) }).AsList();
         }
 
+        // Для частих завдань: залишає в історії лише останні запуски
+        public void TrimTaskRuns(string taskName, int keep)
+        {
+            ExecuteWriteRetry(() =>
+            {
+                using var conn = OpenConnection();
+                conn.Execute("""
+                    DELETE FROM task_runs
+                    WHERE task_name = @taskName
+                      AND id NOT IN (SELECT id FROM task_runs WHERE task_name = @taskName
+                                     ORDER BY id DESC LIMIT @keep);
+                """, new { taskName, keep });
+            });
+        }
+
         public void MarkInterruptedTaskRuns()
         {
             ExecuteWriteRetry(() =>
@@ -825,7 +840,10 @@ namespace PriceCheckerAvalonia.Core.Services
                              product_type, stock_qty, base_unit, image_path, updated_at)
                         VALUES
                             (@Barcode, @Name, @Price, @Category, @Country, @Brand,
-                             @ProductType, @StockQty, @BaseUnit, @ImagePath, @UpdatedAt)
+                             @ProductType,
+                             COALESCE((SELECT quantity FROM stock_archive
+                                       WHERE article = CAST(@Barcode AS INTEGER)), @StockQty),
+                             @BaseUnit, @ImagePath, @UpdatedAt)
                         ON CONFLICT(barcode) DO UPDATE SET
                             name         = excluded.name,
                             price        = excluded.price,

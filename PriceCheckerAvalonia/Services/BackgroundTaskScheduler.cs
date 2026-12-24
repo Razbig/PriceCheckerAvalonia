@@ -12,7 +12,8 @@ public sealed class BackgroundTaskScheduler : IDisposable
 {
     private static readonly ScheduledTask[] Tasks =
     [
-        new("Синхронізація залишків у склад", null),
+        new("Синхронізація залишків у склад", TimeSpan.FromDays(1)),
+        new("Зміни залишків", TimeSpan.FromMinutes(3)),
         new("Завдання товарів", TimeSpan.FromDays(1)),
         new("Типи цінників", TimeSpan.FromDays(1)),
         new("Синхронізація штрихкодів (t_bar)", TimeSpan.FromMinutes(30))

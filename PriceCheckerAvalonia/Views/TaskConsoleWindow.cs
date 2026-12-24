@@ -93,6 +93,15 @@ public sealed class TaskConsoleWindow : Window
                 var latestText = latest?.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) ?? "Н/A";
                 return $"Одержано записів: {result.ReceivedCount}. Змінено: {result.ChangedCount}. Останній LastModified: {latestText}.";
             }),
+            new TaskDefinition("Зміни залишків", async () =>
+            {
+                localDb.TrimTaskRuns("Зміни залишків", 20);
+                var service = new StockArchiveSyncService(localDb);
+                var result = await service.SyncUpdatesAsync(
+                    localDb.GetShopId(),
+                    PriceCheckerAvalonia.Services.MediaContentService.CreateAuthorization());
+                return $"Одержано записів: {result.ReceivedCount}. Змінено: {result.ChangedCount}.";
+            }),
             new TaskDefinition("Оновити розповсюджувачі", async () =>
             {
                 var service = new PriceCheckerAvalonia.Services.MediaContentService(PriceCheckerAvalonia.Services.MediaStoragePaths.GetVideoFolder());

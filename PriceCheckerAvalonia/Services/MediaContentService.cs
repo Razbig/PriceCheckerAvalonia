@@ -36,11 +36,12 @@ public sealed class MediaContentService
         {
             Timeout = TimeSpan.FromMinutes(10)
         };
-        var auth = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{Login}:{Password}"));
-        _httpClient.DefaultRequestHeaders.Authorization =
-            new AuthenticationHeaderValue("Basic", auth);
+        _httpClient.DefaultRequestHeaders.Authorization = CreateAuthorization();
         _httpClient.DefaultRequestHeaders.Add("POSID", PosId);
     }
+
+    internal static AuthenticationHeaderValue CreateAuthorization()
+        => new("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes($"{Login}:{Password}")));
 
     public async Task<IReadOnlyList<string>> UpdateAsync(CancellationToken cancellationToken = default)
     {
