@@ -1,4 +1,5 @@
 ﻿using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using System;
@@ -20,6 +21,13 @@ namespace PriceCheckerAvalonia
 
         public override void OnFrameworkInitializationCompleted()
         {
+            // The XAML previewer must not touch the database or start background tasks
+            if (Design.IsDesignMode)
+            {
+                base.OnFrameworkInitializationCompleted();
+                return;
+            }
+
             // Initialize local database in user local app data
             try
             {

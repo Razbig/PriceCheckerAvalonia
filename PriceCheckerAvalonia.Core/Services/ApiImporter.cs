@@ -49,9 +49,6 @@ namespace PriceCheckerAvalonia.Core.Services
                 return 0;
             }
 
-            var imagesDir = Path.Combine(Environment.CurrentDirectory, "images");
-            Directory.CreateDirectory(imagesDir);
-
             var importedCount = 0;
             _localDb.UpsertProducts(ConvertProducts(
                 root.Products,
