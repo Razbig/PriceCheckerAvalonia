@@ -10,7 +10,7 @@
         <DataTemplate x:Key="ProductRowTemplate" DataType="vm:ProductPrintItem">
             <StackPanel Spacing="6">
 
-                <Grid ColumnDefinitions="64,*,260,260,64" Height="64">
+                <Grid ColumnDefinitions="64,*,240,200,200,64" Height="64">
 
                     <Border Grid.Column="0" Width="64" Height="64" CornerRadius="8" ClipToBounds="True"
                             Background="#EEF2FC">
@@ -58,8 +58,17 @@
                                    Foreground="#009CDF" TextAlignment="Center" />
                     </StackPanel>
 
+                    <!-- Розмір цінника -->
+                    <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="4"
+                                HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <RadioButton Classes="ToggleBtn" Content="32"
+                                     IsChecked="{Binding IsPrint32, Mode=TwoWay}" />
+                        <RadioButton Classes="ToggleBtn" Content="39"
+                                     IsChecked="{Binding IsPrint39, Mode=TwoWay}" />
+                    </StackPanel>
+
                     <!-- Icon/close -->
-                    <Button Grid.Column="4" Width="44" Height="44" Padding="0"
+                    <Button Grid.Column="5" Width="44" Height="44" Padding="0"
                             Background="Transparent" BorderThickness="0"
                             HorizontalAlignment="Center" VerticalAlignment="Center"
                             Command="{Binding RemoveCommand}">
@@ -85,12 +94,14 @@
                 <DockPanel LastChildFill="True">
 
                     <!-- заголовок таблиці: Найменування / кількість / Ціна -->
-                    <Grid DockPanel.Dock="Top" ColumnDefinitions="64,*,260,260,64" Height="32" Margin="0,0,0,18">
+                    <Grid DockPanel.Dock="Top" ColumnDefinitions="64,*,240,200,200,64" Height="32" Margin="0,0,0,18">
                         <TextBlock Grid.Column="0" Grid.ColumnSpan="2" Text="Найменування" FontFamily="Montserrat" FontSize="20"
                                    Foreground="#202123" VerticalAlignment="Center" />
                         <TextBlock Grid.Column="2" Text="кількість" FontFamily="Montserrat" FontSize="20"
                                    Foreground="#202123" VerticalAlignment="Center" TextAlignment="Center" />
                         <TextBlock Grid.Column="3" Text="Ціна" FontFamily="Montserrat" FontSize="20"
+                                   Foreground="#202123" VerticalAlignment="Center" TextAlignment="Center" />
+                        <TextBlock Grid.Column="4" Text="Тип" FontFamily="Montserrat" FontSize="20"
                                    Foreground="#202123" VerticalAlignment="Center" TextAlignment="Center" />
                     </Grid>
 

@@ -50,7 +50,8 @@ namespace PriceCheckerAvalonia.ViewModels
                 return;
             }
 
-            var item = new ProductPrintItem(product, quantity);
+            var printType = (Application.Current as App)?.LocalDb?.GetPrintTypeDefault() ?? "32";
+            var item = new ProductPrintItem(product, quantity, printType);
             item.RemoveRequested += Item_RemoveRequested;
             Items.Add(item);
         }
@@ -97,12 +98,15 @@ namespace PriceCheckerAvalonia.ViewModels
                 return;
             }
 
-            var barcodes = Items
+            // Окремий запит на кожен розмір цінника
+            var groups = Items
                 .Where(item => !string.IsNullOrWhiteSpace(item.Product.Barcode))
-                .SelectMany(item => Enumerable.Repeat(item.Product.Barcode.Trim(), item.Quantity))
-                .ToArray();
+                .GroupBy(item => item.PrintType)
+                .OrderBy(group => group.Key)
+                .Select(group => (Size: $"{group.Key}mm", Items: group.ToList()))
+                .ToList();
 
-            if (barcodes.Length == 0)
+            if (groups.Count == 0)
             {
                 SetPrintStatus("У списку немає штрихкодів для друку.");
                 return;
@@ -115,27 +119,36 @@ namespace PriceCheckerAvalonia.ViewModels
 
             try
             {
-                var printType = localDb.GetPrintTypeDefault() == "39" ? "39mm" : "32mm";
-                var payload = new
+                foreach (var group in groups)
                 {
-                    stock = shopId.ToString(),
-                    deviceID = Environment.MachineName,
-                    user = "Price checker",
-                    article = string.Empty,
-                    barcode = barcodes,
-                    size = printType
-                };
+                    var payload = new
+                    {
+                        stock = shopId.ToString(),
+                        deviceID = Environment.MachineName,
+                        user = "Price checker",
+                        article = string.Empty,
+                        barcode = group.Items
+                            .SelectMany(item => Enumerable.Repeat(item.Product.Barcode.Trim(), item.Quantity))
+                            .ToArray(),
+                        size = group.Size
+                    };
 
-                using var request = new HttpRequestMessage(HttpMethod.Post, PrintEndpoint);
-                request.Headers.Authorization = new AuthenticationHeaderValue("Basic", BasicCredentials);
-                request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-                request.Content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
+                    using var request = new HttpRequestMessage(HttpMethod.Post, PrintEndpoint);
+                    request.Headers.Authorization = new AuthenticationHeaderValue("Basic", BasicCredentials);
+                    request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+                    request.Content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
 
-                using var response = await Http.SendAsync(request);
-                response.EnsureSuccessStatusCode();
+                    using var response = await Http.SendAsync(request);
+                    response.EnsureSuccessStatusCode();
 
-                Items.Clear();
-                SetPrintStatus("Цінники успішно відправлено на друк.");
+                    // Надіслане прибираємо одразу: якщо наступний запит не вдасться, повторно воно не надрукується
+                    foreach (var item in group.Items)
+                        Item_RemoveRequested(item);
+                }
+
+                SetPrintStatus(Items.Any(item => string.IsNullOrWhiteSpace(item.Product.Barcode))
+                    ? "Цінники відправлено. Товари без штрихкоду залишились у списку: їх не надруковано."
+                    : "Цінники успішно відправлено на друк.");
             }
             catch (HttpRequestException ex)
             {

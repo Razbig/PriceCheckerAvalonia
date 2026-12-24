@@ -37,6 +37,7 @@ public partial class MainWindow : Window
     private const int InactivityPromptSeconds = 20;
     private const int LeftMouseButton = 0x01;
     private string _videoFolder = string.Empty;
+    private const string AssistantCardCode = "2020000000020"; // картка асистента, як у 1С
     private bool _assistantAuthenticated;
     private DispatcherTimer? _inactivityTimer;
     private DispatcherTimer? _inactivityPromptTimer;
@@ -726,7 +727,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (AssistantLoginFrame.IsVisible && barcode == "1234")
+        if (AssistantLoginFrame.IsVisible && barcode is ("1234" or AssistantCardCode))
         {
             _assistantAuthenticated = true;
             SettingsButton.IsVisible = true;

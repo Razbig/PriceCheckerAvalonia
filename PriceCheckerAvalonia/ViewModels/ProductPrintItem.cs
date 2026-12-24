@@ -44,6 +44,29 @@ namespace PriceCheckerAvalonia.ViewModels
             }
         }
 
+        /// <summary>Розмір цінника цього рядка: "32" або "39"</summary>
+        public string PrintType { get; private set; }
+
+        public bool IsPrint32
+        {
+            get => PrintType != "39";
+            set => SetPrintType(value ? "32" : "39");
+        }
+
+        public bool IsPrint39
+        {
+            get => PrintType == "39";
+            set => SetPrintType(value ? "39" : "32");
+        }
+
+        private void SetPrintType(string printType)
+        {
+            if (PrintType == printType) return;
+            PrintType = printType;
+            OnPropertyChanged(nameof(IsPrint32));
+            OnPropertyChanged(nameof(IsPrint39));
+        }
+
         /// <summary>Ціна за одну одиницю товару</summary>
         public string PriceText => Product.Price.ToString("0.00").Replace('.', ',');
 
@@ -58,10 +81,11 @@ namespace PriceCheckerAvalonia.ViewModels
         public ICommand DecreaseCommand { get; }
         public ICommand RemoveCommand { get; }
 
-        public ProductPrintItem(Product product, int quantity = 1)
+        public ProductPrintItem(Product product, int quantity = 1, string printType = "32")
         {
             Product = product ?? throw new ArgumentNullException(nameof(product));
             _quantity = quantity < 1 ? 1 : quantity;
+            PrintType = printType == "39" ? "39" : "32";
 
             IncreaseCommand = new RelayCommand(() => Quantity++);
             DecreaseCommand = new RelayCommand(() => Quantity--, () => Quantity > 1);
