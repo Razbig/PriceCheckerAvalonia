@@ -309,6 +309,66 @@ namespace PriceCheckerAvalonia.Core.Services
             return conn;
         }
 
+        // Код цінника: "артикул;...", "артикулж..." або "артикул$...".
+        // Решта кодів, зокрема "дата;серія;", шукається як звичайний штрихкод.
+        public Product? FindByScannedCode(string code)
+        {
+            if (string.IsNullOrWhiteSpace(code))
+                return null;
+
+            var separators = new[] { ';', 'ж', '$' };
+            if (code.IndexOfAny(separators) >= 0)
+            {
+                var firstPart = code
+                    .Split(separators, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .FirstOrDefault();
+                if (int.TryParse(firstPart, NumberStyles.None, CultureInfo.InvariantCulture, out var article))
+                    return FindByArticle(article);
+            }
+
+            return FindByBarcode(code);
+        }
+
+        // Ціна за одиницю — найдешевший запис (упаковки дорожчі).
+        // Уцінка та нецифрові коди (марки) не враховуються.
+        private Product? FindByArticle(int article)
+        {
+            using var conn = OpenConnection();
+
+            var product = conn.QueryFirstOrDefault<Product>(
+                """
+        SELECT
+            p.id AS Id,
+            tb.id_article AS Article,
+            tb.bar AS Barcode,
+            p.name AS Name,
+            tb.price AS Price,
+            p.price AS PriceOld,
+            tb.memo AS Memo,
+            p.category AS Category,
+            p.country AS Country,
+            p.brand AS Brand,
+            p.product_type AS ProductType,
+            p.stock_qty AS StockQty,
+            p.image_path AS ImagePath,
+            p.updated_at AS UpdatedAt
+        FROM t_bar tb
+        INNER JOIN products p
+            ON p.barcode = CAST(tb.id_article AS TEXT)
+        WHERE tb.id_article = @article
+          AND tb.price > 0
+          AND tb.bar NOT GLOB '*[^0-9]*'
+          AND COALESCE(tb.memo, '') NOT LIKE '%Manufacturing_disc=%'
+          AND COALESCE(tb.memo, '') NOT LIKE '%RPS=%'
+          AND COALESCE(tb.memo, '') NOT LIKE '%RPSM=%'
+        ORDER BY tb.price, tb.id_bar
+        LIMIT 1
+        """,
+                new { article });
+
+            return ApplyPromotion(product);
+        }
+
         public Product? FindByBarcode(string barcode)
         {
             if (string.IsNullOrWhiteSpace(barcode))
@@ -316,9 +376,52 @@ namespace PriceCheckerAvalonia.Core.Services
 
             barcode = barcode.Trim();
 
-            if (barcode.StartsWith("29") && barcode.Length >= 7)
-                barcode = barcode.Substring(2, 5);
+            // Спочатку повний код: на 29 починаються і звичайні штрихкоди
+            var product = FindByExactBarcode(barcode);
+            if (product != null || !barcode.StartsWith("29") || barcode.Length < 7)
+                return product;
 
+            product = FindByExactBarcode(barcode.Substring(2, 5));
+
+            // Ваговий код: 29 + код товару (5) + вага в грамах (5) + контрольна цифра
+            if (product != null && barcode.Length == 13 &&
+                int.TryParse(barcode.AsSpan(7, 5), NumberStyles.None, CultureInfo.InvariantCulture, out var grams) &&
+                grams > 0)
+            {
+                product.Barcode = barcode;
+                ApplyWeight(product, grams);
+            }
+
+            return product;
+        }
+
+        private static void ApplyWeight(Product product, int grams)
+        {
+            var weight = grams / 1000m;
+            product.Weight = weight;
+            product.Price = PriceForWeight(product.Price, weight);
+            product.PriceOld = PriceForWeight(product.PriceOld, weight);
+        }
+
+        // SetValue=вага упаковки в грамах; у штучних товарів завжди 1000
+        private static Product? ApplyPackageWeight(Product? product)
+        {
+            var match = System.Text.RegularExpressions.Regex.Match(product?.Memo ?? "", @"\$SetValue=(\d+);");
+            if (product != null && match.Success &&
+                int.TryParse(match.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var grams) &&
+                grams > 0 && (grams != 1000 || product.BaseUnit == "кг."))
+            {
+                ApplyWeight(product, grams);
+            }
+
+            return product;
+        }
+
+        private static double PriceForWeight(double price, decimal weight)
+            => (double)Math.Round((decimal)price * weight, 2, MidpointRounding.AwayFromZero);
+
+        private Product? FindByExactBarcode(string barcode)
+        {
             using var conn = OpenConnection();
 
             var product = conn.QueryFirstOrDefault<Product>(
@@ -341,12 +444,12 @@ namespace PriceCheckerAvalonia.Core.Services
         FROM t_bar tb
         LEFT JOIN products p
             ON tb.id_article = p.barcode
-        WHERE tb.bar = @barcode
+        WHERE tb.bar = @barcode COLLATE NOCASE
         LIMIT 1
         """,
                 new { barcode });
 
-            return ApplyPromotion(product);
+            return ApplyPackageWeight(ApplyPromotion(product));
         }
 
         public List<Product> SearchProducts(string query, int limit = 30)
@@ -407,7 +510,12 @@ namespace PriceCheckerAvalonia.Core.Services
                     SELECT candidate.id_bar
                     FROM t_bar candidate
                     WHERE candidate.id_article = p.barcode
-                    ORDER BY candidate.id_bar
+                      AND candidate.price > 0
+                      AND candidate.bar NOT GLOB '*[^0-9]*'
+                      AND COALESCE(candidate.memo, '') NOT LIKE '%Manufacturing_disc=%'
+                      AND COALESCE(candidate.memo, '') NOT LIKE '%RPS=%'
+                      AND COALESCE(candidate.memo, '') NOT LIKE '%RPSM=%'
+                    ORDER BY candidate.price, candidate.id_bar
                     LIMIT 1
                 )
                 ORDER BY
@@ -711,16 +819,25 @@ namespace PriceCheckerAvalonia.Core.Services
 
         public void UpsertBars(IEnumerable<t_bar> bars)
         {
-            ExecuteWriteRetry(() => UpsertBarsCore(bars));
+            ExecuteWriteRetry(() => UpsertBarsCore(bars, replaceAll: false));
         }
 
-        private void UpsertBarsCore(IEnumerable<t_bar> bars)
+        // Повна заміна: штрихкоди, яких більше немає на майстрі, видаляються
+        public void ReplaceBars(IEnumerable<t_bar> bars)
+        {
+            ExecuteWriteRetry(() => UpsertBarsCore(bars, replaceAll: true));
+        }
+
+        private void UpsertBarsCore(IEnumerable<t_bar> bars, bool replaceAll)
         {
             using var conn = OpenConnection();
             conn.Open();
             using var tx = conn.BeginTransaction();
             try
             {
+                if (replaceAll)
+                    conn.Execute("DELETE FROM t_bar;", transaction: tx);
+
                 foreach (var b in bars)
                 {
                     conn.Execute("""

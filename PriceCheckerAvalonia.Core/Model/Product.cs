@@ -16,9 +16,12 @@ namespace PriceCheckerAvalonia.Core.Model
         public string? Brand { get; set; }
         public string? ProductType { get; set; }
         public decimal StockQty { get; set; }
+        public string? BaseUnit { get; set; }
         public string? ImagePath { get; set; }
         public DateTime UpdatedAt { get; set; }
         public string? Memo { get; set; }
+        // Вага в кг з вагового штрихкоду; ціни вже перераховані на неї
+        public decimal? Weight { get; set; }
 
     }
 }

@@ -233,7 +233,7 @@ public partial class MainWindow : Window
             }
         }
 
-        char? ch = GetCharFromKey(e.Key);
+        char? ch = GetCharFromKey(e);
         if (ch.HasValue)
             _barcodeBuffer.Append(ch.Value);
     }
@@ -503,7 +503,7 @@ public partial class MainWindow : Window
         {
             var isDown = (keyMap[keyCode >> 3] & (1 << (keyCode & 7))) != 0;
             if (isDown && !_linuxKeyStates[keyCode])
-                HandleLinuxKeyPress(keyCode);
+                HandleLinuxKeyPress(keyCode, IsLinuxShiftDown(keyMap));
 
             _linuxKeyStates[keyCode] = isDown;
             if (!VideoOverlay.IsVisible)
@@ -511,7 +511,12 @@ public partial class MainWindow : Window
         }
     }
 
-    private void HandleLinuxKeyPress(int keyCode)
+    // 50 і 62 — стандартні коди лівого та правого Shift в X11
+    private static bool IsLinuxShiftDown(byte[] keyMap)
+        => (keyMap[50 >> 3] & (1 << (50 & 7))) != 0 ||
+           (keyMap[62 >> 3] & (1 << (62 & 7))) != 0;
+
+    private void HandleLinuxKeyPress(int keyCode, bool isShift)
     {
         var keySym = XkbKeycodeToKeysym(_xDisplay, (byte)keyCode, 0, 0).ToUInt64();
         if (keySym == 0xff0d || keySym == 0xff8d)
@@ -525,7 +530,16 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (keySym >= '0' && keySym <= '9')
+        // 0x6d6 — "ж" в українській розкладці
+        if (!isShift && (keySym == ';' || keySym == 0x6d6))
+        {
+            _barcodeBuffer.Append(';');
+        }
+        else if (isShift && keySym == '4')
+        {
+            _barcodeBuffer.Append('$');
+        }
+        else if (keySym >= '0' && keySym <= '9')
         {
             _barcodeBuffer.Append((char)keySym);
         }
@@ -666,8 +680,17 @@ public partial class MainWindow : Window
     [DllImport("libX11.so.6")]
     private static extern int XCloseDisplay(IntPtr display);
 
-    private char? GetCharFromKey(Key key)
+    private static char? GetCharFromKey(KeyEventArgs e)
     {
+        var key = e.Key;
+        var isShift = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
+
+        // Роздільники в кодах цінників; "ж" — це ";" в українській розкладці
+        if (e.KeySymbol is ";" or "ж" || (key == Key.OemSemicolon && !isShift))
+            return ';';
+        if (e.KeySymbol == "$" || (key == Key.D4 && isShift))
+            return '$';
+
         if (key >= Key.D0 && key <= Key.D9)
             return (char)('0' + (key - Key.D0));
 
@@ -690,7 +713,7 @@ public partial class MainWindow : Window
         if (AssistantLoginFrame.Content is AssistantPrint assistantPrint &&
             assistantPrint.DataContext is AssistantPrintViewModel printViewModel)
         {
-            var product = (Application.Current as App)?.LocalDb?.FindByBarcode(barcode);
+            var product = (Application.Current as App)?.LocalDb?.FindByScannedCode(barcode);
             if (product != null)
             {
                 printViewModel.AddProduct(product);
@@ -720,7 +743,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        var mainProduct = (Application.Current as App)?.LocalDb?.FindByBarcode(barcode);
+        var mainProduct = (Application.Current as App)?.LocalDb?.FindByScannedCode(barcode);
         if (mainProduct != null)
         {
             ShowProductInfo(mainProduct);

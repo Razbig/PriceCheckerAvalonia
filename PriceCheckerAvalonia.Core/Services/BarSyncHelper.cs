@@ -10,7 +10,7 @@ namespace PriceCheckerAvalonia.Core.Services
 {
     public static class BarSyncHelper
     {
-        // Fetch all rows from master's t_bar and upsert into local DB
+        // Fetch one row per barcode (from the latest effective price list) and replace local t_bar
         public static async Task<int> FetchAndUpsertBarsAsync(LocalDatabase localDb)
         {
             if (localDb == null) throw new ArgumentNullException(nameof(localDb));
@@ -25,7 +25,7 @@ namespace PriceCheckerAvalonia.Core.Services
             await conn.OpenAsync();
 
             var bars = (await conn.QueryAsync<t_bar>(@"
-                SELECT 
+                SELECT DISTINCT ON (t_bar.bar)
                     t_bar.id_bar,
                     t_bar.id_article,
                     t_bar.id_measure,
@@ -34,13 +34,17 @@ namespace PriceCheckerAvalonia.Core.Services
                     t_bar.memo,
                     t_price.price
                 FROM public.t_bar
-                LEFT JOIN public.t_price 
+                JOIN public.t_price
                     ON t_price.id_bar = t_bar.id_bar
+                JOIN public.t_price_list
+                    ON t_price_list.id_price_list = t_price.id_price_list
+                WHERE t_price_list.fromdate <= extract(epoch from now())
+                ORDER BY t_bar.bar, t_price_list.fromdate DESC, t_price.id_price_list DESC
             ")).ToList();
 
             if (bars.Any())
             {
-                localDb.UpsertBars(bars);
+                localDb.ReplaceBars(bars);
             }
 
             return bars.Count;

@@ -36,6 +36,11 @@ public partial class ProductInfo : UserControl
         ProductAvailability.Foreground = product.StockQty <= 0
             ? Avalonia.Media.Brushes.Red
             : Avalonia.Media.Brushes.Gray;
+        if (product.Weight is decimal weight)
+        {
+            ProductAvailability.Text = $"вага {weight:0.000} кг";
+            ProductAvailability.Foreground = Avalonia.Media.Brushes.Gray;
+        }
         ProductPrice.Text = string.Format("{0:0.00} грн", product.Price);
         OldPrice.Text = string.Format("{0:0.00} грн", product.PriceOld);
         var hasDiscount = product.PriceOld > product.Price && product.PriceOld > 0;
