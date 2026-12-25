@@ -46,10 +46,6 @@ namespace PriceCheckerAvalonia
 
                 LocalDb = new LocalDatabase(dbPath);
                 LocalDb.MarkInterruptedTaskRuns();
-                PriceCheckerAvalonia.Services.EventLog.Write(
-                    PriceCheckerAvalonia.Services.EventLog.App,
-                    "Програму запущено",
-                    typeof(App).Assembly.GetName().Version?.ToString(3));
             }
             catch
             {
@@ -66,6 +62,11 @@ namespace PriceCheckerAvalonia
             {
                 UpdateService = null;
             }
+
+            PriceCheckerAvalonia.Services.EventLog.Write(
+                PriceCheckerAvalonia.Services.EventLog.App,
+                "Програму запущено",
+                UpdateService?.CurrentVersion);
 
             if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
             {
