@@ -12,6 +12,7 @@ using Avalonia;
 using PriceCheckerAvalonia.Core.Services;
 using PriceCheckerAvalonia.Core.Model;
 using PriceCheckerAvalonia.Helpers;
+using PriceCheckerAvalonia.Services;
 
 namespace PriceCheckerAvalonia.ViewModels
 {
@@ -140,6 +141,8 @@ namespace PriceCheckerAvalonia.ViewModels
 
                     using var response = await Http.SendAsync(request);
                     response.EnsureSuccessStatusCode();
+                    EventLog.Write(EventLog.Assistant, "Відправлено цінники на друк",
+                        group.Size, group.Items.Sum(item => item.Quantity));
 
                     // Надіслане прибираємо одразу: якщо наступний запит не вдасться, повторно воно не надрукується
                     foreach (var item in group.Items)
@@ -152,10 +155,12 @@ namespace PriceCheckerAvalonia.ViewModels
             }
             catch (HttpRequestException ex)
             {
+                EventLog.Write(EventLog.Assistant, "Помилка друку цінників", ex.Message);
                 SetPrintStatus($"Не вдалося відправити цінники на друк: {ex.Message}");
             }
             catch (Exception ex)
             {
+                EventLog.Write(EventLog.Assistant, "Помилка друку цінників", ex.Message);
                 SetPrintStatus($"Помилка під час відправлення на друк: {ex.Message}");
             }
             finally

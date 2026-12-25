@@ -47,6 +47,7 @@ public partial class MainWindow : Window
     private DispatcherTimer? _mediaUpdateTimer;
     private int _inactivityPromptRemaining;
     private int _mainScreenIdleSeconds;
+    private DateTime? _screensaverStartedAt;
     private readonly List<string> _videoFiles = new();
     private MediaContentService? _mediaContentService;
     private CancellationTokenSource? _mediaUpdateCancellation;
@@ -278,7 +279,9 @@ public partial class MainWindow : Window
             if (_mainScreenIdleSeconds >= VideoInactivitySeconds)
                 ShowNextVideo();
 
-            if (!VideoOverlay.IsVisible)
+            if (VideoOverlay.IsVisible)
+                _screensaverStartedAt = DateTime.UtcNow;
+            else
                 _inactivityTimer.Start();
             return;
         }
@@ -355,6 +358,7 @@ public partial class MainWindow : Window
 
     private void ExitInactivityPrompt()
     {
+        LogAssistantExit();
         CloseInactivityPrompt();
         HideBlurDialog();
         ShowFrame(MainFrame);
@@ -632,6 +636,13 @@ public partial class MainWindow : Window
 
         _videoMouseTimer.Stop();
         VideoOverlay.IsVisible = false;
+        if (_screensaverStartedAt is { } startedAt)
+        {
+            _screensaverStartedAt = null;
+            EventLog.Write(EventLog.App, "Зупинка скрінсейвера, час роботи сек",
+                number: Math.Round((DateTime.UtcNow - startedAt).TotalSeconds));
+        }
+
         ResetInactivityTimer();
 
         var mediaPlayer = _mediaPlayer;
@@ -730,6 +741,25 @@ public partial class MainWindow : Window
         return null;
     }
 
+    // Числове значення: 1 — прийнято, 0 — відхилено. Коротший код — пінкод, його цифри не зберігаємо
+    private static void LogAssistantLogin(string code, bool accepted)
+    {
+        var isCard = code.Length > 4;
+        EventLog.Write(EventLog.Assistant,
+            isCard ? "Проскановано картку асистента" : "Введено пінкод",
+            isCard ? code : null,
+            accepted ? 1 : 0);
+    }
+
+    private void LogAssistantExit()
+    {
+        if (!_assistantAuthenticated)
+            return;
+
+        _assistantAuthenticated = false;
+        EventLog.Write(EventLog.Assistant, "Меню асистента Вихід");
+    }
+
     private void ProcessBarcode(string barcode)
     {
         if (AssistantLoginFrame.Content is AssistantPrint assistantPrint &&
@@ -738,10 +768,12 @@ public partial class MainWindow : Window
             var product = (Application.Current as App)?.LocalDb?.FindByScannedCode(barcode);
             if (product != null)
             {
+                EventLog.Write(EventLog.Assistant, "Проскановано товар для друку", barcode, product.Price);
                 printViewModel.AddProduct(product);
             }
             else
             {
+                EventLog.Write(EventLog.Assistant, "Товар не знайдено", barcode);
                 ShowErrorPopup();
             }
 
@@ -750,6 +782,8 @@ public partial class MainWindow : Window
 
         if (AssistantLoginFrame.IsVisible && barcode is ("1234" or AssistantCardCode))
         {
+            LogAssistantLogin(barcode, true);
+            EventLog.Write(EventLog.Assistant, "Меню асистента Вхід");
             _assistantAuthenticated = true;
             SettingsButton.IsVisible = true;
             OpenAssistantPrint();
@@ -758,6 +792,7 @@ public partial class MainWindow : Window
 
         if (AssistantLoginFrame.IsVisible)
         {
+            LogAssistantLogin(barcode, false);
             ShowErrorPopup(
                 "Помилка ідентифікації асистента",
                 "Спробуйте ще раз",
@@ -768,10 +803,12 @@ public partial class MainWindow : Window
         var mainProduct = (Application.Current as App)?.LocalDb?.FindByScannedCode(barcode);
         if (mainProduct != null)
         {
+            EventLog.Write(EventLog.Customer, "Проскановано товар", barcode, mainProduct.Price);
             ShowProductInfo(mainProduct);
         }
         else
         {
+            EventLog.Write(EventLog.Customer, "Товар не знайдено", barcode);
             ShowErrorPopup();
         }
 
@@ -783,10 +820,12 @@ public partial class MainWindow : Window
         if (AssistantLoginFrame.Content is AssistantPrint assistantPrint &&
             assistantPrint.DataContext is AssistantPrintViewModel printViewModel)
         {
+            EventLog.Write(EventLog.Assistant, "Обрано товар з пошуку", product.Barcode, product.Price);
             printViewModel.AddProduct(product);
             return;
         }
 
+        EventLog.Write(EventLog.Customer, "Обрано товар з пошуку", product.Barcode, product.Price);
         ShowProductInfo(product);
     }
 
@@ -880,7 +919,7 @@ public partial class MainWindow : Window
     public void CloseAssistant()
     {
         HideBlurDialog();
-        _assistantAuthenticated = false;
+        LogAssistantExit();
         // Закриваємо фрейм асистента
         AssistantLoginFrame.IsVisible = false;
         AssistantLoginFrame.Content = null;

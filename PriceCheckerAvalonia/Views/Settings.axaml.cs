@@ -257,6 +257,20 @@ public partial class Settings : UserControl
         await new TaskConsoleWindow(_coreDbInstance).ShowDialog(owner!);
     }
 
+    private async void ShowEventLog_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (_coreDbInstance == null)
+        {
+            await ShowSystemSettingsAsync("Локальна база недоступна.");
+            return;
+        }
+
+        var owner = Avalonia.Application.Current?.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop
+            ? desktop.MainWindow as Window
+            : null;
+        await new EventLogWindow(_coreDbInstance).ShowDialog(owner!);
+    }
+
     private async void ShowSystemSettings_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
         try
@@ -436,6 +450,7 @@ public partial class Settings : UserControl
         Window? dialog = null;
 
         var viewTablesButton = new Button { Content = "Перегляд таблиць", Height = 56, Margin = new Thickness(0, 0, 0, 12) };
+        var eventLogButton = new Button { Content = "Журнал подій", Height = 56, Margin = new Thickness(0, 0, 0, 12) };
         var taskConsoleButton = new Button { Content = "Консоль завдань", Height = 56, Margin = new Thickness(0, 0, 0, 12) };
         var systemSettingsButton = new Button { Content = "Системні налаштування", Height = 56 };
 
@@ -449,7 +464,7 @@ public partial class Settings : UserControl
             {
                 Margin = new Thickness(24),
                 Spacing = 12,
-                Children = { viewTablesButton, taskConsoleButton, systemSettingsButton }
+                Children = { eventLogButton, viewTablesButton, taskConsoleButton, systemSettingsButton }
             }
         };
 
@@ -457,6 +472,11 @@ public partial class Settings : UserControl
         {
             dialog.Close();
             ShowAdmin_Click(sender, args);
+        };
+        eventLogButton.Click += (_, args) =>
+        {
+            dialog.Close();
+            ShowEventLog_Click(sender, args);
         };
         taskConsoleButton.Click += (_, args) =>
         {

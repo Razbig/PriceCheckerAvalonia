@@ -113,6 +113,36 @@ namespace PriceCheckerAvalonia.Core.Services
             });
         }
 
+        private const int EventLogKeepDays = 90;
+
+        public void AddEvent(EventLogEntry entry)
+        {
+            ExecuteWriteRetry(() =>
+            {
+                using var conn = OpenConnection();
+                conn.Execute("""
+                    INSERT INTO event_log (created_at, device, source, event, numeric_value, value)
+                    VALUES (@CreatedAt, @Device, @Source, @Event, @NumericValue, @Value);
+                """, entry);
+                conn.Execute("DELETE FROM event_log WHERE created_at < @Oldest;", new
+                {
+                    Oldest = DateTime.UtcNow.AddDays(-EventLogKeepDays).ToString("O", CultureInfo.InvariantCulture)
+                });
+            });
+        }
+
+        public List<EventLogEntry> GetRecentEvents(int limit = 1000)
+        {
+            using var conn = OpenConnection();
+            return conn.Query<EventLogEntry>("""
+                SELECT created_at AS CreatedAt, device AS Device, source AS Source, event AS Event,
+                       CAST(numeric_value AS REAL) AS NumericValue, value AS Value
+                FROM event_log
+                ORDER BY created_at DESC, id DESC
+                LIMIT @limit;
+            """, new { limit }).AsList();
+        }
+
         private const int CurrentDbVersion = 6;
 
         private void InitializeSchema()
@@ -183,6 +213,19 @@ namespace PriceCheckerAvalonia.Core.Services
                 CREATE TABLE IF NOT EXISTS national_cashback (
                     article INTEGER PRIMARY KEY
                 );
+
+                CREATE TABLE IF NOT EXISTS event_log (
+                    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+                    created_at    TEXT NOT NULL,
+                    device        TEXT NOT NULL,
+                    source        TEXT NOT NULL,
+                    event         TEXT NOT NULL,
+                    numeric_value REAL,
+                    value         TEXT
+                );
+
+                CREATE INDEX IF NOT EXISTS idx_event_log_created_at
+                    ON event_log(created_at);
             """);
 
             // Версію БД не підвищуємо: попередній реліз не відкриває базу з новішою версією
