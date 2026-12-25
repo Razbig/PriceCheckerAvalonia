@@ -77,25 +77,42 @@ public sealed class MediaContentService
                     if (isActive)
                         Log($"Active media: {item.Code}, changed: {item.LastChanged}.");
 
-                    if (!isActive)
-                    {
-                        DeleteIfExists(filePath);
-                        DeleteIfExists(metadataPath);
-                        continue;
-                    }
+                    if (isActive)
+                        activeCodes.Add(item.Code);
 
-                    activeCodes.Add(item.Code);
-                    if (!File.Exists(filePath) || !string.Equals(ReadMetadata(metadataPath), item.LastChanged, StringComparison.Ordinal))
-                        await DownloadFileAsync(item.Code, filePath, metadataPath, item.LastChanged, cancellationToken);
+                    try
+                    {
+                        if (!isActive)
+                        {
+                            DeleteIfExists(filePath);
+                            DeleteIfExists(metadataPath);
+                        }
+                        else if (!File.Exists(filePath) || !string.Equals(ReadMetadata(metadataPath), item.LastChanged, StringComparison.Ordinal))
+                        {
+                            await DownloadFileAsync(item.Code, filePath, metadataPath, item.LastChanged, cancellationToken);
+                        }
+                    }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                    {
+                        // Файл зараз відтворюється; повторимо під час наступного оновлення
+                        Log($"Media {item.Code} skipped: {ex.Message}");
+                    }
                 }
 
                 foreach (var file in Directory.EnumerateFiles(_mediaDirectory, "*.mp4"))
                 {
                     var code = Path.GetFileNameWithoutExtension(file);
-                    if (!activeCodes.Contains(code))
+                    if (activeCodes.Contains(code))
+                        continue;
+
+                    try
                     {
                         DeleteIfExists(file);
                         DeleteIfExists(file + ".meta");
+                    }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                    {
+                        Log($"Media {code} not deleted: {ex.Message}");
                     }
                 }
 

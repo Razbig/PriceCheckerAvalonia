@@ -32,8 +32,10 @@ public partial class MainWindow : Window
     private readonly StringBuilder _barcodeBuffer = new StringBuilder();
     private DateTime _lastKeyPress = DateTime.MinValue;
     private const int BarcodeTimeoutMs = 70;
+    private const int MediaUpdateHours = 3;
 
     private const int InactivitySeconds = 30;
+    private const int VideoInactivitySeconds = 300;
     private const int InactivityPromptSeconds = 20;
     private const int LeftMouseButton = 0x01;
     private string _videoFolder = string.Empty;
@@ -42,7 +44,9 @@ public partial class MainWindow : Window
     private DispatcherTimer? _inactivityTimer;
     private DispatcherTimer? _inactivityPromptTimer;
     private DispatcherTimer? _videoMouseTimer;
+    private DispatcherTimer? _mediaUpdateTimer;
     private int _inactivityPromptRemaining;
+    private int _mainScreenIdleSeconds;
     private readonly List<string> _videoFiles = new();
     private MediaContentService? _mediaContentService;
     private CancellationTokenSource? _mediaUpdateCancellation;
@@ -120,6 +124,13 @@ public partial class MainWindow : Window
             Interval = TimeSpan.FromMilliseconds(50)
         };
         _videoMouseTimer.Tick += VideoMouseTimer_Tick;
+
+        _mediaUpdateTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromHours(MediaUpdateHours)
+        };
+        _mediaUpdateTimer.Tick += (_, _) => _ = UpdateMediaContentAsync();
+        _mediaUpdateTimer.Start();
 
         AddHandler(InputElement.PointerPressedEvent,
             MainWindow_PointerPressed,
@@ -249,6 +260,7 @@ public partial class MainWindow : Window
         if (InactivityPromptOverlay.IsVisible || VideoOverlay.IsVisible)
             return;
 
+        _mainScreenIdleSeconds = 0;
         _inactivityTimer.Stop();
         _inactivityTimer.Start();
     }
@@ -262,7 +274,10 @@ public partial class MainWindow : Window
 
         if (IsMainScanFrameVisible())
         {
-            ShowNextVideo();
+            _mainScreenIdleSeconds += InactivitySeconds;
+            if (_mainScreenIdleSeconds >= VideoInactivitySeconds)
+                ShowNextVideo();
+
             if (!VideoOverlay.IsVisible)
                 _inactivityTimer.Start();
             return;
@@ -374,6 +389,11 @@ public partial class MainWindow : Window
             _mediaContentService.WriteDiagnostic($"Playback skipped: directory does not exist: {_videoFolder}.");
             return;
         }
+
+        // Під час оновлення файл міг бути видалений
+        _videoFiles.RemoveAll(path => !System.IO.File.Exists(path));
+        if (_currentVideoIndex >= _videoFiles.Count)
+            _currentVideoIndex = 0;
 
         if (_videoFiles.Count == 0)
         {
@@ -635,6 +655,7 @@ public partial class MainWindow : Window
     {
         _inactivityTimer.Stop();
         _inactivityPromptTimer.Stop();
+        _mediaUpdateTimer?.Stop();
         _mediaPlayer?.Stop();
         _currentMedia?.Dispose();
         _mediaPlayer?.Dispose();
