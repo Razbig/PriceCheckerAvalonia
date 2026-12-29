@@ -1059,6 +1059,8 @@ public partial class MainWindow : Window
         settings.StoreSelectionRequested += OpenStoreSelector;
         SettingsFrame.Content = settings;
         ShowFrame(SettingsFrame);
+        CloseAssistantButton.IsVisible = true;
+        OpenAssistantButton.IsVisible = false;
     }
 
     private void OpenStoreSelector(StoreSelectorView selector)

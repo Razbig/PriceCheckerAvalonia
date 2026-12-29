@@ -4,6 +4,8 @@ using Avalonia.Controls.Shapes;
 using Avalonia.Markup.Xaml;
 using System;
 using System.Linq;
+using System.Net.NetworkInformation;
+using System.Net.Sockets;
 using System.Diagnostics;
 using System.Text;
 using System.Threading.Tasks;
@@ -28,6 +30,7 @@ public partial class Settings : UserControl
     ];
 
     private readonly SettingsViewModel _vm;
+    private static Task _saving = Task.CompletedTask;
     private PriceCheckerAvalonia.Core.Services.LocalDatabase? _coreDbInstance;
 
     public Settings()
@@ -92,10 +95,55 @@ public partial class Settings : UserControl
         {
             if (args.PropertyName == nameof(SettingsViewModel.IsSnowfallEnabled))
                 UpdateSnowfallToggleIcon();
+            if (args.PropertyName == nameof(SettingsViewModel.HasChanges))
+                SaveChanges();
         };
         UpdateSnowfallToggleIcon();
+        ShowDeviceInfo(app);
 
-        _ = _vm.InitializeAsync();
+        _ = LoadAsync();
+    }
+
+    // Під час завантаження даних запис чекає на базу: спершу дочекатися його, щоб не показати старі значення
+    private async Task LoadAsync()
+    {
+        await _saving;
+        await _vm.InitializeAsync();
+    }
+
+    private void ShowDeviceInfo(App? app)
+    {
+        var ip = "—";
+        var mac = "—";
+        try
+        {
+            // Адаптер зі шлюзом — той, через який планшет працює в мережі
+            foreach (var adapter in NetworkInterface.GetAllNetworkInterfaces())
+            {
+                if (adapter.OperationalStatus != OperationalStatus.Up ||
+                    adapter.NetworkInterfaceType == NetworkInterfaceType.Loopback)
+                    continue;
+
+                var props = adapter.GetIPProperties();
+                var address = props.UnicastAddresses
+                    .FirstOrDefault(a => a.Address.AddressFamily == AddressFamily.InterNetwork);
+                if (address == null ||
+                    !props.GatewayAddresses.Any(g => g.Address.AddressFamily == AddressFamily.InterNetwork))
+                    continue;
+
+                ip = address.Address.ToString();
+                mac = BitConverter.ToString(adapter.GetPhysicalAddress().GetAddressBytes()).Replace('-', ':');
+                break;
+            }
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[Settings] Network info error: {ex.Message}");
+        }
+
+        this.FindControl<TextBlock>("DeviceIpText")!.Text = $"IP: {ip}";
+        this.FindControl<TextBlock>("DeviceMacText")!.Text = $"MAC: {mac}";
+        this.FindControl<TextBlock>("AppVersionText")!.Text = $"ver.: {app?.UpdateService?.CurrentVersion ?? "unknown"}";
     }
 
     private void ToggleSnowfall_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
@@ -135,73 +183,56 @@ public partial class Settings : UserControl
         }
     }
 
-    private async void SaveSettings_Click(object sender, Avalonia.Interactivity.RoutedEventArgs e)
+    // Зміни зберігаються одразу; записи йдуть по черзі, щоб лишився останній вибір
+    private void SaveChanges()
     {
-        if (!_vm.HasChanges)
+        if (!_vm.HasChanges || _coreDbInstance is not { } localDb)
             return;
 
+        var printType = _vm.IsPrint32 ? "32" : "39";
+        var snowfallEnabled = _vm.IsSnowfallEnabled;
+        var store = _vm.SelectedStore;
+        _vm.MarkChangesSaved();
+
+        var mainWindow = (Avalonia.Application.Current?.ApplicationLifetime
+            as Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime)?.MainWindow as MainWindow;
+        mainWindow?.SetSnowfallEnabled(snowfallEnabled);
+
+        _saving = SaveAsync(_saving, localDb, printType, snowfallEnabled, store);
+    }
+
+    private async Task SaveAsync(
+        Task previous,
+        PriceCheckerAvalonia.Core.Services.LocalDatabase localDb,
+        string printType,
+        bool snowfallEnabled,
+        Store? store)
+    {
+        await previous;
         try
         {
-            string printType = "32";
-            var r32 = this.FindControl<RadioButton>("PriceType32Radio");
-            var r39 = this.FindControl<RadioButton>("PriceType39Radio");
-            if (r39 != null && r39.IsChecked == true)
-                printType = "39";
-            else if (r32 != null && r32.IsChecked == true)
-                printType = "32";
-
-            if (_coreDbInstance != null)
-                _coreDbInstance.SetPrintTypeDefault(printType);
-
-            var selected = _vm.SelectedStore;
-            var shopChanged = false;
-            if (selected != null && _coreDbInstance is { } localDb)
+            var shopChanged = await Task.Run(() =>
             {
-                shopChanged = selected.ShopId != localDb.GetShopId();
-                await Task.Run(() => localDb.SetShop(selected.ShopId, selected.ShopName));
-            }
+                localDb.SetPrintTypeDefault(printType);
+                localDb.SetSetting("snowfall_enabled", snowfallEnabled ? "true" : "false");
+                if (store == null)
+                    return false;
 
-            if (_coreDbInstance != null)
-            {
-                _coreDbInstance.SetSetting("snowfall_enabled", _vm.IsSnowfallEnabled ? "true" : "false");
-                _vm.MarkChangesSaved();
+                var changed = store.ShopId != localDb.GetShopId();
+                localDb.SetShop(store.ShopId, store.ShopName);
+                return changed;
+            });
 
-                var mainWindow = Avalonia.Application.Current?.ApplicationLifetime
-                    is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop
-                    ? desktop.MainWindow as MainWindow
-                    : null;
-                mainWindow?.SetSnowfallEnabled(_vm.IsSnowfallEnabled);
-            }
-
-            try
-            {
-                if (selected != null && _coreDbInstance != null)
-                {
-                    if (shopChanged)
-                        _ = Task.Run(() => ReloadShopDataAsync(_coreDbInstance));
-                    else
-                        await PriceCheckerAvalonia.Services.MasterIpService.UpdateAsync(_coreDbInstance);
-                }
-            }
-            catch { }
-
+            if (shopChanged)
+                _ = Task.Run(() => ReloadShopDataAsync(localDb));
+            else if (store != null)
+                _ = Task.Run(() => PriceCheckerAvalonia.Services.MasterIpService.UpdateAsync(localDb));
         }
-        catch { }
-
-        try
+        catch (Exception ex)
         {
-            var mw = Avalonia.Application.Current?.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime d
-                ? d.MainWindow as MainWindow
-                : null;
-            if (mw != null)
-            {
-                mw.HideBlurDialog();
-                mw.SettingsFrame.IsVisible = false;
-                mw.SettingsFrame.Content = null;
-                mw.SetMainFrameVisible(true);
-            }
+            Debug.WriteLine($"[Settings] Save failed: {ex}");
+            _ = ShowSystemSettingsAsync("Не вдалося зберегти налаштування.");
         }
-        catch { }
     }
 
     private async void CheckUpdates_Click(object sender, Avalonia.Interactivity.RoutedEventArgs e)
