@@ -22,15 +22,23 @@
 		<AvaloniaXaml Remove="Views\AssistantPinErrorView.axaml" />
 		<AvaloniaXaml Remove="Assets\Icons.axaml" />
 		<AvaloniaXaml Remove="Themes\Kopiyka.axaml" />
+		<AvaloniaXaml Remove="Themes\Santim.axaml" />
+		<AvaloniaXaml Remove="Themes\Magic.axaml" />
 		<AvaloniaResource Include="Assets\Icons.axaml" />
 		<AvaloniaResource Include="Themes\Kopiyka.axaml" />
+		<AvaloniaResource Include="Themes\Santim.axaml" />
+		<AvaloniaResource Include="Themes\Magic.axaml" />
 	</ItemGroup>
 
 	<ItemGroup>
 		<AvaloniaResource Include="Assets\Assistant.png" />
 		<AvaloniaResource Include="Assets\Assistant.svg" />
 		<AvaloniaResource Include="Assets\Kopiyka_logo.png" />
+		<AvaloniaResource Include="Assets\Santim_logo.png" />
+		<AvaloniaResource Include="Assets\Magic_background.png" />
+		<AvaloniaResource Include="Assets\Santim_logo_white.png" />
 		<AvaloniaResource Include="Assets\Product_with_barcode.png" />
+		<AvaloniaResource Include="Assets\Voice\*.wav" />
 	</ItemGroup>
 
 	<ItemGroup>

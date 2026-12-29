@@ -3,8 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              Background="Transparent">
 
-    <Border Background="White"
-            CornerRadius="16"
+    <Border Background="{DynamicResource ColorCardBg}"
+            CornerRadius="{DynamicResource Corner16}"
             HorizontalAlignment="Stretch"
             VerticalAlignment="Stretch">
         <Grid>
@@ -28,9 +28,9 @@
                 <TextBlock x:Name="ErrorTitle"
                            Text="Товар не знайдено"
                            FontSize="36"
-                           FontFamily="Montserrat"
+                           FontFamily="{DynamicResource BodyFont}"
                            FontWeight="Bold"
-                           Foreground="#E30613"
+                           Foreground="{DynamicResource ColorErrorTitle}"
                            TextAlignment="Center"
                            LineHeight="50"
                            Margin="0,0,0,20"/>
@@ -38,14 +38,22 @@
                 <TextBlock x:Name="ErrorMessage"
                            Text="Спробуйте ще раз або зверніться до співробітника"
                            FontSize="24"
-                           FontFamily="Montserrat"
+                           FontFamily="{DynamicResource BodyFont}"
                            FontWeight="Medium"
                            Foreground="#202123"
                            TextAlignment="Center"
                            TextWrapping="Wrap"
                            Margin="0,0,0,40"/>
 
+                <PathIcon Data="{DynamicResource ScannerIcon}"
+                          IsVisible="{DynamicResource ShowLineIcons}"
+                          Foreground="{DynamicResource ColorCountdown}"
+                          Width="140" Height="140"
+                          HorizontalAlignment="Center"
+                          Margin="0,0,0,40"/>
+
                 <Image x:Name="ErrorImage"
+                       IsVisible="{DynamicResource ShowIllustrations}"
                        Source="/Assets/Product_with_barcode.png"
                        Width="255" Height="140"
                        Stretch="Uniform"
@@ -56,15 +64,15 @@
                 <Button Width="266" Height="90"
                         Cursor="Hand"
                         Click="CloseAssistant_Click"
-                        Background="#009CDF"
+                        Background="{DynamicResource ColorPrimaryBg}"
                         BorderThickness="0"
-                        CornerRadius="16"
+                        CornerRadius="{DynamicResource Corner16}"
                         Padding="0"
                         HorizontalAlignment="Center">
                     <TextBlock Text="Закрити"
-                               Foreground="White"
+                               Foreground="{DynamicResource ColorPrimaryText}"
                                FontSize="32"
-                               FontFamily="Montserrat"
+                               FontFamily="{DynamicResource BodyFont}"
                                FontWeight="Bold"
                                HorizontalAlignment="Center"
                                VerticalAlignment="Center"/>

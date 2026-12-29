@@ -12,6 +12,7 @@ using System.Threading.Tasks;
 using System.Collections.Generic;
 using Microsoft.Data.Sqlite;
 using Avalonia.Styling;
+using Avalonia.Threading;
 using PriceCheckerAvalonia.ViewModels;
 using PriceCheckerAvalonia.Core.Services;
 using System.Reflection;
@@ -31,6 +32,10 @@ public partial class Settings : UserControl
 
     private readonly SettingsViewModel _vm;
     private static Task _saving = Task.CompletedTask;
+    private const double SamplePrice = 24.90;
+
+    // Чекає, поки повзунок зупиниться
+    private readonly DispatcherTimer _volumeTimer = new() { Interval = TimeSpan.FromMilliseconds(400) };
     private PriceCheckerAvalonia.Core.Services.LocalDatabase? _coreDbInstance;
 
     public Settings()
@@ -98,9 +103,16 @@ public partial class Settings : UserControl
             if (args.PropertyName == nameof(SettingsViewModel.HasChanges))
                 SaveChanges();
         };
+        _volumeTimer.Tick += (_, _) => ApplyVolume();
+        _vm.DeviceVolumeChanged += () =>
+        {
+            _volumeTimer.Stop();
+            _volumeTimer.Start();
+        };
         UpdateSnowfallToggleIcon();
         ShowDeviceInfo(app);
 
+        _ = _vm.LoadDeviceVolumeAsync();
         _ = LoadAsync();
     }
 
@@ -191,14 +203,28 @@ public partial class Settings : UserControl
 
         var printType = _vm.IsPrint32 ? "32" : "39";
         var snowfallEnabled = _vm.IsSnowfallEnabled;
+        var design = _vm.Design;
+        var designChanged = _vm.IsDesignChanged;
         var store = _vm.SelectedStore;
         _vm.MarkChangesSaved();
 
         var mainWindow = (Avalonia.Application.Current?.ApplicationLifetime
             as Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime)?.MainWindow as MainWindow;
         mainWindow?.SetSnowfallEnabled(snowfallEnabled);
+        if (designChanged)
+            PriceCheckerAvalonia.Services.BrandTheme.Apply(design);
 
-        _saving = SaveAsync(_saving, localDb, printType, snowfallEnabled, store);
+        _saving = SaveAsync(_saving, localDb, printType, snowfallEnabled, design, store);
+    }
+
+    private async void ApplyVolume()
+    {
+        _volumeTimer.Stop();
+        var volume = (int)_vm.DeviceVolume;
+        if (await Task.Run(() => PriceCheckerAvalonia.Services.SystemVolume.Set(volume)))
+            PriceCheckerAvalonia.Services.PriceSpeaker.Speak(SamplePrice);
+        else
+            await ShowSystemSettingsAsync("Не вдалося змінити гучність пристрою.");
     }
 
     private async Task SaveAsync(
@@ -206,6 +232,7 @@ public partial class Settings : UserControl
         PriceCheckerAvalonia.Core.Services.LocalDatabase localDb,
         string printType,
         bool snowfallEnabled,
+        string design,
         Store? store)
     {
         await previous;
@@ -215,6 +242,7 @@ public partial class Settings : UserControl
             {
                 localDb.SetPrintTypeDefault(printType);
                 localDb.SetSetting("snowfall_enabled", snowfallEnabled ? "true" : "false");
+                localDb.SetSetting(PriceCheckerAvalonia.Services.BrandTheme.SettingKey, design);
                 if (store == null)
                     return false;
 

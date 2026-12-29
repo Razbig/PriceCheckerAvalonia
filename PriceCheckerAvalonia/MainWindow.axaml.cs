@@ -143,6 +143,7 @@ public partial class MainWindow : Window
         this.Focus();
         _mediaContentService.WriteDiagnostic($"Main window opened. Media directory: {_videoFolder}.");
         _ = UpdateMediaContentAsync();
+        PriceSpeaker.Prepare(_mediaContentService.WriteDiagnostic);
     }
 
     private async Task UpdateMediaContentAsync()
@@ -325,20 +326,18 @@ public partial class MainWindow : Window
         InactivityProgress.Width = 720 * seconds / InactivityPromptSeconds;
 
         var color = seconds <= 10
-            ? Color.Parse("#ED0015")
-            : seconds <= 15
-                ? Color.Parse("#8B3FBF")
-                : Color.Parse("#009CDF");
+            ? new SolidColorBrush(Color.Parse("#ED0015"))
+            : ThemeBrush(seconds <= 15 ? "ColorCountdown" : "ColorAccent");
         var trackColor = seconds <= 10
-            ? Color.Parse("#FFE5E8")
-            : seconds <= 15
-                ? Color.Parse("#F1E5F8")
-                : Color.Parse("#DFF4FF");
+            ? new SolidColorBrush(Color.Parse("#FFE5E8"))
+            : ThemeBrush(seconds <= 15 ? "ColorCountdownLight" : "ColorAccentLight");
 
-        InactivityCountdown.Foreground = new SolidColorBrush(color);
-        InactivityProgress.Background = new SolidColorBrush(color);
-        InactivityProgressTrack.Background = new SolidColorBrush(trackColor);
+        InactivityCountdown.Foreground = color;
+        InactivityProgress.Background = color;
+        InactivityProgressTrack.Background = trackColor;
     }
+
+    private IBrush? ThemeBrush(string key) => this.FindResource(key) as IBrush;
 
     private void InactivityYes_Click(object? sender, RoutedEventArgs e)
     {
@@ -670,6 +669,7 @@ public partial class MainWindow : Window
         _mediaPlayer?.Stop();
         _currentMedia?.Dispose();
         _mediaPlayer?.Dispose();
+        PriceSpeaker.Stop();
         _libVlc?.Dispose();
         if (_xDisplay != IntPtr.Zero)
         {
@@ -835,6 +835,8 @@ public partial class MainWindow : Window
         productInfo.SetProduct(product);
         ProductInfoFrame.Content = productInfo;
         ShowFrame(ProductInfoFrame);
+
+        PriceSpeaker.Speak(product.Price);
     }
 
     private void OpenAssistantPrint()

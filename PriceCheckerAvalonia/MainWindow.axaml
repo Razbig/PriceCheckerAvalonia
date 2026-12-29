@@ -6,6 +6,7 @@
         WindowState="FullScreen"
         SystemDecorations="None"
         Padding="0"
+        FontFamily="{DynamicResource WindowFont}"
         Background="{DynamicResource ColorMainBg}">
 
     <Window.Styles>
@@ -30,16 +31,18 @@
 					  Stretch="Fill"
 					  VerticalAlignment="Top"
 					  Height="170"
-					  Data="M 0,0 L 100,0 L 100,70 Q 50,110 0,70 Z">
+					  Data="{DynamicResource HeaderShape}">
 					<Path.Effect>
 						<DropShadowEffect BlurRadius="20" OffsetX="0" OffsetY="-3" Opacity="0.15"/>
 					</Path.Effect>
 				</Path>
+				<Rectangle Height="1" Margin="0,169,0,0" VerticalAlignment="Top" Fill="{DynamicResource HeaderLine}"/>
 
 				<Grid Height="170" VerticalAlignment="Top" Margin="80,0">
-					<Border Background="White" CornerRadius="32" Width="230" Height="64"
-							VerticalAlignment="Center" HorizontalAlignment="Left" Padding="15">
-						<Image Source="/Assets/Kopiyka_logo.png" Stretch="UniformToFill"
+					<Border Background="{DynamicResource LogoBackground}" CornerRadius="{DynamicResource Corner32}"
+							Width="{DynamicResource LogoWidth}" Height="{DynamicResource LogoHeight}"
+							VerticalAlignment="Center" HorizontalAlignment="{DynamicResource LogoAlignment}" Padding="{DynamicResource LogoPadding}">
+						<Image Source="{DynamicResource HeaderLogo}" Stretch="UniformToFill"
 							   RenderOptions.BitmapInterpolationMode="HighQuality"
 							   HorizontalAlignment="Center" VerticalAlignment="Center"/>
 					</Border>
@@ -49,15 +52,15 @@
 						<Button x:Name="ManualBarcodeButton"
 								Cursor="Hand"
 								ToolTip.Tip="Ввести штрихкод"
-								Background="White"
-								BorderBrush="#009CDF"
-								BorderThickness="2"
-								CornerRadius="10"
+								Background="{DynamicResource HeaderButtonBg}"
+								BorderBrush="{DynamicResource HeaderButtonAccent}"
+								BorderThickness="{DynamicResource HeaderButtonBorder}"
+								CornerRadius="{DynamicResource Corner10}"
 								Width="64" Height="64"
 								Margin="0,0,16,0"
 								Padding="0">
 							<PathIcon Data="{StaticResource SearchIcon}"
-									  Foreground="#009CDF"
+									  Foreground="{DynamicResource HeaderButtonAccent}"
 								  Width="32" Height="32"/>
 						</Button>
 
@@ -65,21 +68,21 @@
 						<Button x:Name="OpenAssistantButton"
 								Click="OpenAssistant_Click"
 								Cursor="Hand"
-								Background="White"
-								BorderBrush="#009CDF"
-								BorderThickness="2"
-								CornerRadius="10"
+								Background="{DynamicResource HeaderButtonBg}"
+								BorderBrush="{DynamicResource HeaderButtonAccent}"
+								BorderThickness="{DynamicResource HeaderButtonBorder}"
+								CornerRadius="{DynamicResource Corner10}"
 								Width="250" Height="64"
 								Padding="0">
 							<StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-								<PathIcon Data="{StaticResource AssistantIcon}"
-										  Foreground="#009CDF"
+								<PathIcon Data="{DynamicResource AssistantIcon}"
+										  Foreground="{DynamicResource HeaderButtonAccent}"
 										  Width="32" Height="32"
 										  Margin="0,0,8,0"/>
 								<TextBlock Text="{DynamicResource TextAssistantBtn}"
 										   VerticalAlignment="Center"
 										   FontSize="20" FontWeight="SemiBold"
-										   Foreground="#202020"/>
+										   Foreground="{DynamicResource HeaderButtonText}"/>
 							</StackPanel>
 						</Button>
 
@@ -88,15 +91,15 @@
 								Click="SettingsButton_Click"
 								Cursor="Hand"
 								IsVisible="False"
-								Background="White"
-								BorderBrush="#009CDF"
-								BorderThickness="2"
-								CornerRadius="10"
+								Background="{DynamicResource HeaderButtonBg}"
+								BorderBrush="{DynamicResource HeaderButtonAccent}"
+								BorderThickness="{DynamicResource HeaderButtonBorder}"
+								CornerRadius="{DynamicResource Corner10}"
 								Width="64" Height="64"
 								Margin="0,0,16,0"
 								Padding="0">
 							<PathIcon Data="{StaticResource SettingsIcon}"
-									  Foreground="#009CDF"
+									  Foreground="{DynamicResource HeaderButtonAccent}"
 									  Width="32" Height="32"/>
 						</Button>
 
@@ -105,20 +108,20 @@
 								Click="CloseAssistantLogin_Click"
 								Cursor="Hand"
 								IsVisible="False"
-								Background="White"
-								BorderBrush="#009CDF"
-								BorderThickness="2"
-								CornerRadius="10"
+								Background="{DynamicResource HeaderButtonBg}"
+								BorderBrush="{DynamicResource HeaderButtonAccent}"
+								BorderThickness="{DynamicResource HeaderButtonBorder}"
+								CornerRadius="{DynamicResource Corner10}"
 								Width="160" Height="64"
 								Padding="0">
 							<StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
 								<TextBlock Text="Вихід"
 										   VerticalAlignment="Center"
 										   FontSize="20" FontWeight="SemiBold"
-										   Foreground="#202020"
+										   Foreground="{DynamicResource HeaderButtonText}"
 										   Margin="0,0,10,0"/>
 								<Path Data="M15 4H5V18C5 18.53 5.21 19.04 5.59 19.41C5.96 19.79 6.47 20 7 20H15M16 9L19 12L16 15M19 12H9"
-									  Stroke="#009CDF"
+									  Stroke="{DynamicResource HeaderButtonAccent}"
 									  StrokeThickness="2"
 									  StrokeLineCap="Round"
 									  Fill="Transparent"
@@ -205,8 +208,8 @@
 				</Image>
 				<Rectangle Fill="#50000000"/>
 				<Border Width="1360" Height="875"
-						Background="White"
-						CornerRadius="24"
+						Background="{DynamicResource ColorCardBg}"
+						CornerRadius="{DynamicResource Corner24}"
 						HorizontalAlignment="Center"
 						VerticalAlignment="Center">
 					<Grid Margin="70,45" RowDefinitions="70,150,80,48,*,130">
@@ -224,7 +227,7 @@
 								   Text="00:20"
 								   FontSize="126"
 								   FontWeight="Bold"
-								   Foreground="#009CDF"
+								   Foreground="{DynamicResource ColorAccent}"
 								   HorizontalAlignment="Center"
 								   VerticalAlignment="Center"/>
 						<Border x:Name="InactivityProgressTrack"
@@ -234,12 +237,12 @@
 								ClipToBounds="True"
 								HorizontalAlignment="Center"
 								VerticalAlignment="Center"
-								Background="#DFF4FF">
+								Background="{DynamicResource ColorAccentLight}">
 							<Border x:Name="InactivityProgress"
 									Width="720" Height="20"
 									CornerRadius="10"
 									HorizontalAlignment="Left"
-									Background="#009CDF"/>
+									Background="{DynamicResource ColorAccent}"/>
 						</Border>
 						<TextBlock Grid.Row="3"
 								   Text="Ви ще тут?"
@@ -254,10 +257,10 @@
 									Spacing="28">
 							<Button Content="Так"
 									Width="350" Height="128"
-									Background="#009CDF"
-									Foreground="White"
+									Background="{DynamicResource ColorPrimaryBg}"
+									Foreground="{DynamicResource ColorPrimaryText}"
 									BorderThickness="0"
-									CornerRadius="20"
+									CornerRadius="{DynamicResource Corner20}"
 									FontSize="36"
 									FontWeight="Bold"
 									HorizontalContentAlignment="Center"
@@ -265,11 +268,11 @@
 									Click="InactivityYes_Click"/>
 							<Button Content="Вийти"
 									Width="350" Height="128"
-									Background="White"
-									Foreground="#009CDF"
-									BorderBrush="#009CDF"
+									Background="{DynamicResource ColorCardBg}"
+									Foreground="{DynamicResource ColorAccent}"
+									BorderBrush="{DynamicResource ColorAccent}"
 									BorderThickness="2"
-									CornerRadius="20"
+									CornerRadius="{DynamicResource Corner20}"
 									FontSize="36"
 									FontWeight="Bold"
 									HorizontalContentAlignment="Center"

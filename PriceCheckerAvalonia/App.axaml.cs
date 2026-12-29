@@ -17,6 +17,7 @@ namespace PriceCheckerAvalonia
         public override void Initialize()
         {
             AvaloniaXamlLoader.Load(this);
+            PriceCheckerAvalonia.Services.BrandTheme.Apply(PriceCheckerAvalonia.Services.BrandTheme.Kopiyka);
         }
 
         public override void OnFrameworkInitializationCompleted()
@@ -51,6 +52,16 @@ namespace PriceCheckerAvalonia
             {
                 // If DB init fails, continue without it.
                 LocalDb = null;
+            }
+
+            try
+            {
+                PriceCheckerAvalonia.Services.BrandTheme.Apply(
+                    LocalDb?.GetSetting(PriceCheckerAvalonia.Services.BrandTheme.SettingKey));
+            }
+            catch
+            {
+                // База зайнята — лишається «Копійка»
             }
 
             // Initialize Velopack update service

@@ -10,6 +10,7 @@ using System;
 using Avalonia.Threading;
 using PriceCheckerAvalonia.Core.Model;
 using PriceCheckerAvalonia.Core.Services;
+using BrandTheme = PriceCheckerAvalonia.Services.BrandTheme;
 
 namespace PriceCheckerAvalonia.ViewModels
 {
@@ -24,12 +25,14 @@ namespace PriceCheckerAvalonia.ViewModels
         private string _originalPrintType = "32";
         private int _originalShopId;
         private bool _originalSnowfallEnabled = true;
+        private string _originalDesign = BrandTheme.Kopiyka;
         private bool _isSnowfallEnabled = true;
 
         public bool HasChanges => _isInitialized &&
             (IsPrint32 != (_originalPrintType == "32") ||
              (SelectedStore?.ShopId ?? 0) != _originalShopId ||
-             IsSnowfallEnabled != _originalSnowfallEnabled);
+             IsSnowfallEnabled != _originalSnowfallEnabled ||
+             IsDesignChanged);
 
         public bool IsSnowfallEnabled
         {
@@ -47,6 +50,44 @@ namespace PriceCheckerAvalonia.ViewModels
         public string SnowfallToggleText => IsSnowfallEnabled
             ? "Вимкнути снігопад"
             : "Увімкнути снігопад";
+
+        private double _deviceVolume;
+        private bool _isVolumeAvailable;
+
+        // Користувач змінив гучність (не початкове завантаження)
+        public event Action? DeviceVolumeChanged;
+
+        public double DeviceVolume
+        {
+            get => _deviceVolume;
+            set
+            {
+                if (_deviceVolume == value) return;
+                _deviceVolume = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(DeviceVolumeText));
+                if (_isVolumeAvailable)
+                    DeviceVolumeChanged?.Invoke();
+            }
+        }
+
+        public bool IsVolumeAvailable => _isVolumeAvailable;
+
+        public string DeviceVolumeText => !_isVolumeAvailable
+            ? "Недоступно"
+            : DeviceVolume > 0 ? $"{DeviceVolume:0}%" : "Вимкнено";
+
+        public async Task LoadDeviceVolumeAsync()
+        {
+            var volume = await Task.Run(PriceCheckerAvalonia.Services.SystemVolume.Get);
+            if (volume == null)
+                return;
+
+            DeviceVolume = volume.Value;
+            _isVolumeAvailable = true;
+            OnPropertyChanged(nameof(IsVolumeAvailable));
+            OnPropertyChanged(nameof(DeviceVolumeText));
+        }
 
         public string StoreSearchText
         {
@@ -88,6 +129,47 @@ namespace PriceCheckerAvalonia.ViewModels
             }
         }
 
+        private string _design = BrandTheme.Kopiyka;
+        public string Design
+        {
+            get => _design;
+            private set
+            {
+                if (_design == value) return;
+                _design = value;
+                NotifyDesign();
+                OnPropertyChanged(nameof(HasChanges));
+            }
+        }
+
+        public bool IsDesignChanged => _design != _originalDesign;
+
+        // RadioButton: вимкнення попередньої кнопки ігнорується
+        public bool IsKopiykaDesign
+        {
+            get => _design == BrandTheme.Kopiyka;
+            set { if (value) Design = BrandTheme.Kopiyka; }
+        }
+
+        public bool IsSantimDesign
+        {
+            get => _design == BrandTheme.Santim;
+            set { if (value) Design = BrandTheme.Santim; }
+        }
+
+        public bool IsMagicDesign
+        {
+            get => _design == BrandTheme.Magic;
+            set { if (value) Design = BrandTheme.Magic; }
+        }
+
+        private void NotifyDesign()
+        {
+            OnPropertyChanged(nameof(IsKopiykaDesign));
+            OnPropertyChanged(nameof(IsSantimDesign));
+            OnPropertyChanged(nameof(IsMagicDesign));
+        }
+
         private Store? _selectedStore;
         public Store? SelectedStore
         {
@@ -119,6 +201,7 @@ namespace PriceCheckerAvalonia.ViewModels
                 var shopId = 0;
                 var shopName = string.Empty;
                 var snowfallEnabled = true;
+                var design = BrandTheme.Kopiyka;
                 try
                 {
                     printType = _localDb.GetPrintTypeDefault();
@@ -128,12 +211,13 @@ namespace PriceCheckerAvalonia.ViewModels
                         _localDb.GetSetting("snowfall_enabled"),
                         "false",
                         StringComparison.OrdinalIgnoreCase);
+                    design = BrandTheme.Normalize(_localDb.GetSetting(BrandTheme.SettingKey));
                 }
                 catch
                 {
                     // Temporary database locking must not block the settings screen.
                 }
-                return (printType, shopId, shopName, snowfallEnabled);
+                return (printType, shopId, shopName, snowfallEnabled, design);
             });
 
             await Dispatcher.UIThread.InvokeAsync(() =>
@@ -144,6 +228,8 @@ namespace PriceCheckerAvalonia.ViewModels
                 _isSnowfallEnabled = data.snowfallEnabled;
                 OnPropertyChanged(nameof(IsSnowfallEnabled));
                 OnPropertyChanged(nameof(SnowfallToggleText));
+                _design = data.design;
+                NotifyDesign();
 
                 if (data.shopId != 0)
                 {
@@ -156,6 +242,7 @@ namespace PriceCheckerAvalonia.ViewModels
                 _originalPrintType = data.printType;
                 _originalShopId = data.shopId;
                 _originalSnowfallEnabled = data.snowfallEnabled;
+                _originalDesign = data.design;
                 _isInitialized = true;
                 OnPropertyChanged(nameof(HasChanges));
             });
@@ -166,6 +253,7 @@ namespace PriceCheckerAvalonia.ViewModels
             _originalPrintType = IsPrint32 ? "32" : "39";
             _originalShopId = SelectedStore?.ShopId ?? 0;
             _originalSnowfallEnabled = IsSnowfallEnabled;
+            _originalDesign = Design;
             OnPropertyChanged(nameof(HasChanges));
         }
 

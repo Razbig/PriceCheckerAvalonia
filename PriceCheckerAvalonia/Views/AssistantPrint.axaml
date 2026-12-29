@@ -12,18 +12,18 @@
 
                 <Grid ColumnDefinitions="64,*,240,200,200,64" Height="64">
 
-                    <Border Grid.Column="0" Width="64" Height="64" CornerRadius="8" ClipToBounds="True"
-                            Background="#EEF2FC">
+                    <Border Grid.Column="0" Width="64" Height="64" CornerRadius="{DynamicResource Corner8}" ClipToBounds="True"
+                            Background="{DynamicResource ColorPanelBg}">
                         <Image Source="{Binding ImageBitmap}" Stretch="UniformToFill" />
                     </Border>
 
                     <!-- назва + артикул -->
                     <StackPanel Grid.Column="1" Margin="20,0,0,0" VerticalAlignment="Center" Spacing="5">
                         <TextBlock Text="{Binding Name}"
-                                   FontFamily="Montserrat" FontWeight="Bold" FontSize="21"
+                                   FontFamily="{DynamicResource BodyFont}" FontWeight="Bold" FontSize="21"
                                    Foreground="#202123"
                                    TextTrimming="CharacterEllipsis" />
-                        <TextBlock FontFamily="Montserrat" FontSize="18" Foreground="#939392">
+                        <TextBlock FontFamily="{DynamicResource BodyFont}" FontSize="18" Foreground="{DynamicResource ColorMuted}">
                             <Run Text="артикул: " /><Run Text="{Binding ArticleText}" />
                         </TextBlock>
                     </StackPanel>
@@ -32,19 +32,19 @@
                     <!-- Counter -->
                     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="20"
                                 HorizontalAlignment="Center" VerticalAlignment="Center">
-                        <Button Width="56" Height="56" Padding="0" CornerRadius="10"
-                                BorderBrush="#009CDF" BorderThickness="1" Background="Transparent"
+                        <Button Width="56" Height="56" Padding="0" CornerRadius="{DynamicResource Corner10}"
+                                BorderBrush="{DynamicResource ColorAccent}" BorderThickness="1" Background="Transparent"
                                 Command="{Binding DecreaseCommand}">
-                            <TextBlock Text="−" FontSize="20" Foreground="#009CDF"
+                            <TextBlock Text="−" FontSize="20" Foreground="{DynamicResource ColorAccent}"
                                        HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Button>
-                        <TextBlock Text="{Binding Quantity}" FontFamily="Montserrat" FontSize="24"
+                        <TextBlock Text="{Binding Quantity}" FontFamily="{DynamicResource BodyFont}" FontSize="24"
                                    FontWeight="Medium" Foreground="#202123" Width="30"
                                    TextAlignment="Center" VerticalAlignment="Center" />
-                        <Button Width="56" Height="56" Padding="0" CornerRadius="10"
-                                BorderBrush="#009CDF" BorderThickness="1" Background="Transparent"
+                        <Button Width="56" Height="56" Padding="0" CornerRadius="{DynamicResource Corner10}"
+                                BorderBrush="{DynamicResource ColorAccent}" BorderThickness="1" Background="Transparent"
                                 Command="{Binding IncreaseCommand}">
-                            <TextBlock Text="+" FontSize="20" Foreground="#009CDF"
+                            <TextBlock Text="+" FontSize="20" Foreground="{DynamicResource ColorAccent}"
                                        HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Button>
                     </StackPanel>
@@ -52,10 +52,10 @@
                     <!-- Ціна / знижка -->
                     <StackPanel Grid.Column="3" Spacing="6"
                                 HorizontalAlignment="Center" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding PriceText}" FontFamily="Montserrat" FontWeight="Bold"
+                        <TextBlock Text="{Binding PriceText}" FontFamily="{DynamicResource BodyFont}" FontWeight="Bold"
                                    FontSize="24" Foreground="#202123" TextAlignment="Center" />
-                        <TextBlock Text="{Binding DiscountText}" FontFamily="Montserrat" FontSize="16"
-                                   Foreground="#009CDF" TextAlignment="Center" />
+                        <TextBlock Text="{Binding DiscountText}" FontFamily="{DynamicResource BodyFont}" FontSize="16"
+                                   Foreground="{DynamicResource ColorAccent}" TextAlignment="Center" />
                     </StackPanel>
 
                     <!-- Розмір цінника -->
@@ -72,12 +72,12 @@
                             Background="Transparent" BorderThickness="0"
                             HorizontalAlignment="Center" VerticalAlignment="Center"
                             Command="{Binding RemoveCommand}">
-                        <TextBlock Text="✕" FontSize="16" Foreground="#939392" />
+                        <TextBlock Text="✕" FontSize="16" Foreground="{DynamicResource ColorMuted}" />
                     </Button>
                 </Grid>
 
                 <!-- Vector 6: розділювач між товарами -->
-                <Border Height="1" Background="#EEF2FC" />
+                <Border Height="1" Background="{DynamicResource ColorPanelBg}" />
             </StackPanel>
         </DataTemplate>
     </UserControl.Resources>
@@ -89,24 +89,24 @@
                 <StackPanel Width="1780" Spacing="10">
 
                     <Border Width="1780" Height="700"
-                            Background="White" BorderBrush="#A6D3EC" BorderThickness="1" CornerRadius="16"
+                            Background="{DynamicResource ColorCardBg}" BorderBrush="{DynamicResource ColorHeaderBg}" BorderThickness="1" CornerRadius="{DynamicResource Corner16}"
                             Padding="55,34,55,22">
                 <DockPanel LastChildFill="True">
 
                     <!-- заголовок таблиці: Найменування / кількість / Ціна -->
                     <Grid DockPanel.Dock="Top" ColumnDefinitions="64,*,240,200,200,64" Height="32" Margin="0,0,0,18">
-                        <TextBlock Grid.Column="0" Grid.ColumnSpan="2" Text="Найменування" FontFamily="Montserrat" FontSize="20"
+                        <TextBlock Grid.Column="0" Grid.ColumnSpan="2" Text="Найменування" FontFamily="{DynamicResource BodyFont}" FontSize="20"
                                    Foreground="#202123" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="2" Text="кількість" FontFamily="Montserrat" FontSize="20"
+                        <TextBlock Grid.Column="2" Text="кількість" FontFamily="{DynamicResource BodyFont}" FontSize="20"
                                    Foreground="#202123" VerticalAlignment="Center" TextAlignment="Center" />
-                        <TextBlock Grid.Column="3" Text="Ціна" FontFamily="Montserrat" FontSize="20"
+                        <TextBlock Grid.Column="3" Text="Ціна" FontFamily="{DynamicResource BodyFont}" FontSize="20"
                                    Foreground="#202123" VerticalAlignment="Center" TextAlignment="Center" />
-                        <TextBlock Grid.Column="4" Text="Тип" FontFamily="Montserrat" FontSize="20"
+                        <TextBlock Grid.Column="4" Text="Тип" FontFamily="{DynamicResource BodyFont}" FontSize="20"
                                    Foreground="#202123" VerticalAlignment="Center" TextAlignment="Center" />
                     </Grid>
 
                     <!-- Vector 11: синя лінія під заголовком -->
-                    <Border DockPanel.Dock="Top" Height="1.5" Background="#009CDF" Margin="0,0,0,16" />
+                    <Border DockPanel.Dock="Top" Height="1.5" Background="{DynamicResource ColorAccent}" Margin="0,0,0,16" />
 
                     <!-- Товари: прокручуваний список рядків -->
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -125,27 +125,27 @@
 
         <!-- підказка -->
         <TextBlock Text="Відскануйте товари, а потім свій бейдж, щоб надіслати цінники на друк."
-                   FontFamily="Montserrat" FontSize="18" Foreground="Black"
+                   FontFamily="{DynamicResource BodyFont}" FontSize="18" Foreground="{DynamicResource ColorPageLabel}"
                    HorizontalAlignment="Center" TextAlignment="Center" Width="1780" />
 
-        <TextBlock Text="{Binding PrintStatus}" FontFamily="Montserrat" FontSize="17"
-                   Foreground="#C0392B" HorizontalAlignment="Center"
+        <TextBlock Text="{Binding PrintStatus}" FontFamily="{DynamicResource BodyFont}" FontSize="17"
+                   Foreground="{DynamicResource ColorPageError}" HorizontalAlignment="Center"
                    TextAlignment="Center" Width="1780" />
 
         <StackPanel Orientation="Horizontal" Spacing="28" HorizontalAlignment="Center">
-            <Button Width="400" Height="80" CornerRadius="16" Background="#009CDF"
+            <Button Width="400" Height="80" CornerRadius="{DynamicResource Corner16}" Background="{DynamicResource ColorPrimaryBg}"
                     HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
                     Command="{Binding PrintCommand}">
-                <TextBlock Text="Відправити на друк" FontFamily="Montserrat" FontWeight="Medium"
-                           FontSize="24" Foreground="White" HorizontalAlignment="Center"
+                <TextBlock Text="Відправити на друк" FontFamily="{DynamicResource BodyFont}" FontWeight="Medium"
+                           FontSize="24" Foreground="{DynamicResource ColorPrimaryText}" HorizontalAlignment="Center"
                            VerticalAlignment="Center" TextAlignment="Center" />
             </Button>
-                                <Button Width="400" Height="80" CornerRadius="16" Background="White"
-                                        BorderBrush="#009CDF" BorderThickness="2"
+                                <Button Width="400" Height="80" CornerRadius="{DynamicResource Corner16}" Background="{DynamicResource ColorCardBg}"
+                                        BorderBrush="{DynamicResource ColorAccent}" BorderThickness="2"
                                         HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
                                         Command="{Binding ClearAllCommand}">
-                                    <TextBlock Text="Очистити все" FontFamily="Montserrat" FontWeight="Medium"
-                                               FontSize="28" Foreground="#009CDF" HorizontalAlignment="Center"
+                                    <TextBlock Text="Очистити все" FontFamily="{DynamicResource BodyFont}" FontWeight="Medium"
+                                               FontSize="28" Foreground="{DynamicResource ColorAccent}" HorizontalAlignment="Center"
                                                VerticalAlignment="Center" TextAlignment="Center" />
                                 </Button>
                             </StackPanel>

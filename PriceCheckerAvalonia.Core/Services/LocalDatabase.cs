@@ -578,8 +578,9 @@ namespace PriceCheckerAvalonia.Core.Services
                     INNER JOIN products p ON p.barcode = barcode.id_article
                     WHERE barcode.bar LIKE @BarcodePattern ESCAPE '\'
                 ) matches
-                INNER JOIN products p ON p.id = matches.product_id
-                LEFT JOIN t_bar tb ON tb.id_bar = (
+                CROSS JOIN products p ON p.id = matches.product_id
+                -- CROSS JOIN: без ціни й артикула не показуємо, а порядок таблиць фіксований (інакше вдвічі повільніше)
+                CROSS JOIN t_bar tb ON tb.id_bar = (
                     SELECT candidate.id_bar
                     FROM t_bar candidate
                     WHERE candidate.id_article = p.barcode

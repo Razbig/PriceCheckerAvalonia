@@ -4,13 +4,13 @@
              Background="Transparent">
 
     <UserControl.Styles>
-        <!-- Цифрові клавіші: фон #F3F3F3, текст синій #009CDF, шрифт Montserrat Alternates -->
+        <!-- Цифрові клавіші -->
         <Style Selector="Button.KeypadButton">
-            <Setter Property="Background" Value="White" />
+            <Setter Property="Background" Value="{DynamicResource ColorKeypadBg}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="16" />
-            <Setter Property="Foreground" Value="#009CDF" />
-            <Setter Property="FontFamily" Value="Montserrat Alternates" />
+            <Setter Property="CornerRadius" Value="{DynamicResource Corner16}" />
+            <Setter Property="Foreground" Value="{DynamicResource ColorKeypadText}" />
+            <Setter Property="FontFamily" Value="{DynamicResource KeypadFont}" />
             <Setter Property="FontSize" Value="36" />
             <Setter Property="FontWeight" Value="Medium" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
@@ -19,19 +19,19 @@
             <Setter Property="VerticalContentAlignment" Value="Center" />
         </Style>
 
-        <!-- Клавіші дії (ОК / ⌫): фон #E3EFF4, текст темний, шрифт звичайний Montserrat Bold -->
+        <!-- Клавіші дії (ОК / ⌫) -->
         <Style Selector="Button.KeypadButton.ActionKey">
-            <Setter Property="Background" Value="#E3EFF4" />
-            <Setter Property="Foreground" Value="#202123" />
-            <Setter Property="FontFamily" Value="Montserrat" />
+            <Setter Property="Background" Value="{DynamicResource ColorActionKeyBg}" />
+            <Setter Property="Foreground" Value="{DynamicResource ColorActionKeyText}" />
+            <Setter Property="FontFamily" Value="{DynamicResource BodyFont}" />
             <Setter Property="FontWeight" Value="Bold" />
         </Style>
     </UserControl.Styles>
 
     <Grid RowDefinitions="Auto,*" Margin="80,35">
         <TextBlock Grid.Row="0" Text="Вхід для асистента"
-                   FontSize="54" FontWeight="Bold"
-                   Foreground="{DynamicResource ColorAccentWiolet}"
+                   FontSize="54" FontWeight="{DynamicResource PageTitleWeight}" LetterSpacing="{DynamicResource PageTitleSpacing}"
+                   Foreground="{DynamicResource ColorPageTitle}"
                    TextAlignment="Center"
                    HorizontalAlignment="Center" />
 
@@ -43,7 +43,7 @@
                         Spacing="18">
                 <TextBlock Text="Введіть PIN-код або відскануйте свій бейдж"
                            FontSize="24" FontWeight="Medium"
-                           Foreground="{DynamicResource ColorDarkText}"
+                           Foreground="{DynamicResource ColorPageText}"
                            TextAlignment="Center"
                            TextWrapping="Wrap"
                            MaxWidth="700" />
@@ -54,10 +54,10 @@
                          FontSize="30"
                          PasswordChar="●"
                          Watermark="PIN-код"
-                         Background="White"
-                         BorderBrush="#8DD7F5"
+                         Background="{DynamicResource ColorCardBg}"
+                         BorderBrush="{DynamicResource ColorInputBorder}"
                          BorderThickness="1"
-                         CornerRadius="8"
+                         CornerRadius="{DynamicResource Corner8}"
                          HorizontalContentAlignment="Center"
                          HorizontalAlignment="Center"
                          KeyDown="PinCodeTextBox_KeyDown" />
@@ -90,7 +90,12 @@
 
             <Grid Grid.Column="1" Width="320" Height="420"
                   HorizontalAlignment="Center" VerticalAlignment="Center">
+                <PathIcon Data="{DynamicResource AssistantIcon}"
+                          IsVisible="{DynamicResource ShowLineIcons}"
+                          Foreground="{DynamicResource ColorPageAccent}"
+                          Width="150" Height="150"/>
                 <Image Source="/Assets/Assistant.png"
+                       IsVisible="{DynamicResource ShowIllustrations}"
                        Stretch="Uniform"
                        RenderOptions.BitmapInterpolationMode="HighQuality"
                        HorizontalAlignment="Center"

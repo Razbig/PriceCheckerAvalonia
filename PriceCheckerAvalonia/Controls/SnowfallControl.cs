@@ -103,6 +103,9 @@ public sealed class SnowfallControl : Control
         if (!IsSnowfallEnabled || Bounds.Width <= 0 || Bounds.Height <= 0)
             return;
 
+        if (this.TryFindResource("ColorSnow", out var snow) && snow is ISolidColorBrush brush)
+            _simpleBrush.Color = brush.Color;
+
         EnsureFlakes();
 
         foreach (var flake in _flakes)

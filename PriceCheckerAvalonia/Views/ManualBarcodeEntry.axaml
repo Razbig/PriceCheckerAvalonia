@@ -4,12 +4,12 @@
              Background="Transparent">
     <UserControl.Styles>
         <Style Selector="Button.KeyboardKey">
-            <Setter Property="Background" Value="White" />
-            <Setter Property="BorderBrush" Value="#B9E8F8" />
+            <Setter Property="Background" Value="{DynamicResource ColorCardBg}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ColorKeyBorder}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="10" />
-            <Setter Property="Foreground" Value="#009CDF" />
-            <Setter Property="FontFamily" Value="Montserrat" />
+            <Setter Property="CornerRadius" Value="{DynamicResource Corner10}" />
+            <Setter Property="Foreground" Value="{DynamicResource ColorAccent}" />
+            <Setter Property="FontFamily" Value="{DynamicResource BodyFont}" />
             <Setter Property="FontSize" Value="25" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
@@ -18,39 +18,39 @@
             <Setter Property="VerticalContentAlignment" Value="Center" />
         </Style>
         <Style Selector="Button.ProductTile">
-            <Setter Property="Background" Value="#F8FCFE" />
-            <Setter Property="BorderBrush" Value="#B9E8F8" />
+            <Setter Property="Background" Value="{DynamicResource ColorTileBg}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ColorKeyBorder}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="CornerRadius" Value="{DynamicResource Corner12}" />
             <Setter Property="Padding" Value="12" />
         </Style>
     </UserControl.Styles>
 
-    <Border Background="White"
-            BorderBrush="#DFF4FF"
+    <Border Background="{DynamicResource ColorCardBg}"
+            BorderBrush="{DynamicResource ColorAccentLight}"
             BorderThickness="2"
-            CornerRadius="24"
+            CornerRadius="{DynamicResource Corner24}"
             Padding="24">
         <Grid RowDefinitions="Auto,Auto,Auto,*,Auto,Auto" RowSpacing="6">
             <TextBlock Grid.Row="0"
                        Text="Пошук товару"
-                       FontFamily="Montserrat"
+                       FontFamily="{DynamicResource BodyFont}"
                        FontSize="32"
                        FontWeight="Bold"
-                       Foreground="#633A8E"
+                       Foreground="{DynamicResource ColorPopupTitle}"
                        TextAlignment="Center"
                        HorizontalAlignment="Center" />
 
             <TextBox x:Name="SearchTextBox"
                      Grid.Row="1"
                      Height="64"
-                     FontFamily="Montserrat"
+                     FontFamily="{DynamicResource BodyFont}"
                      FontSize="28"
                      Foreground="#202123"
-                     Background="#F8FCFE"
-                     BorderBrush="#8DD7F5"
+                     Background="{DynamicResource ColorTileBg}"
+                     BorderBrush="{DynamicResource ColorInputBorder}"
                      BorderThickness="2"
-                     CornerRadius="12"
+                     CornerRadius="{DynamicResource Corner12}"
                      Watermark="Назва або штрихкод"
                      HorizontalContentAlignment="Left"
                      VerticalContentAlignment="Center"
@@ -60,7 +60,7 @@
             <TextBlock x:Name="SearchStatus"
                        Grid.Row="2"
                        Text="Введіть назву або штрихкод"
-                       FontFamily="Montserrat"
+                       FontFamily="{DynamicResource BodyFont}"
                        FontSize="20"
                        Foreground="#737373"
                        VerticalAlignment="Center" />
@@ -86,26 +86,26 @@
                 <Button Content="Скасувати"
                         Width="220"
                         Height="58"
-                        FontFamily="Montserrat"
+                        FontFamily="{DynamicResource BodyFont}"
                         FontSize="20"
                         FontWeight="SemiBold"
-                        Background="#E3F4FA"
+                        Background="{DynamicResource ColorCancelBg}"
                         Foreground="#202123"
                         BorderThickness="0"
-                        CornerRadius="12"
+                        CornerRadius="{DynamicResource Corner12}"
                         HorizontalContentAlignment="Center"
                         VerticalContentAlignment="Center"
                         Click="Cancel_Click" />
                 <Button Content="Ввести код / штрихкод"
                         Width="280"
                         Height="58"
-                        FontFamily="Montserrat"
+                        FontFamily="{DynamicResource BodyFont}"
                         FontSize="20"
                         FontWeight="Bold"
-                        Background="#009CDF"
-                        Foreground="White"
+                        Background="{DynamicResource ColorPrimaryBg}"
+                        Foreground="{DynamicResource ColorPrimaryText}"
                         BorderThickness="0"
-                        CornerRadius="12"
+                        CornerRadius="{DynamicResource Corner12}"
                         HorizontalContentAlignment="Center"
                         VerticalContentAlignment="Center"
                         Click="SubmitCode_Click" />

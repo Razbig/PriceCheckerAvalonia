@@ -3,14 +3,14 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              Background="Transparent">
 
-    <Grid RowDefinitions="*,Auto" Margin="36,20">
+    <Grid RowDefinitions="*,Auto" Margin="36,20" TextElement.Foreground="{DynamicResource ColorPageLabel}">
     <Viewbox Grid.Row="0" Stretch="Uniform" StretchDirection="Both" MaxWidth="1100" MaxHeight="800">
         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
 
             <Grid Width="1200" ColumnDefinitions="*,Auto">
                 <TextBlock Text="Налаштування планшету"
-                           FontSize="54" FontWeight="Bold"
-                           Foreground="{DynamicResource ColorAccentWiolet}"
+                           FontSize="54" FontWeight="{DynamicResource PageTitleWeight}" LetterSpacing="{DynamicResource PageTitleSpacing}"
+                           Foreground="{DynamicResource ColorPageTitle}"
                            TextAlignment="Center"
                            Width="1200"
                            TextWrapping="Wrap"/>
@@ -19,14 +19,14 @@
                         Cursor="Hand"
                         Click="ToggleSnowfall_Click"
                         ToolTip.Tip="{Binding SnowfallToggleText}"
-                        Background="White"
-                        BorderBrush="#009CDF"
+                        Background="{DynamicResource ColorCardBg}"
+                        BorderBrush="{DynamicResource ColorAccent}"
                         BorderThickness="2"
-                        CornerRadius="12"
+                        CornerRadius="{DynamicResource Corner12}"
                         Padding="12">
                     <Grid>
                         <Path Data="M18,2 L18,34 M4,10 L32,26 M32,10 L4,26 M18,2 L14,6 M18,2 L22,6 M18,34 L14,30 M18,34 L22,30 M4,10 L10,10 M4,10 L6,16 M32,10 L26,10 M32,10 L30,16 M4,26 L10,26 M4,26 L6,20 M32,26 L26,26 M32,26 L30,20"
-                              Stroke="#009CDF"
+                              Stroke="{DynamicResource ColorAccent}"
                               StrokeThickness="2.5"
                               StrokeLineCap="Round"/>
                         <Path x:Name="SnowflakeStrike"
@@ -41,7 +41,7 @@
 
             <Grid Margin="0,50,0,0" ColumnDefinitions="Auto,*" ColumnSpacing="32">
                 <TextBlock Text="МАГАЗИН В ЯКОМУ ВСТАНОВЛЕНО ПЛАНШЕТ:"
-                           FontFamily="Montserrat"
+                           FontFamily="{DynamicResource BodyFont}"
                            FontWeight="Bold"
                            FontSize="20"
                            VerticalAlignment="Center" />
@@ -51,24 +51,24 @@
                         HorizontalAlignment="Stretch"
                         Cursor="Hand"
                         Click="ChooseStore_Click"
-                        Background="White"
+                        Background="{DynamicResource ColorCardBg}"
                         BorderBrush="#939392"
                         BorderThickness="1"
-                        CornerRadius="16"
+                        CornerRadius="{DynamicResource Corner16}"
                         Padding="20,12">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="20">
                         <TextBlock Text="{Binding SelectedStoreDisplayName}"
-                                   FontFamily="Montserrat"
+                                   FontFamily="{DynamicResource BodyFont}"
                                    FontSize="20"
                                    Foreground="#202123"
                                    VerticalAlignment="Center"
                                    TextTrimming="CharacterEllipsis" />
                         <TextBlock Grid.Column="1"
                                    Text="{Binding StoreActionText}"
-                                   FontFamily="Montserrat"
+                                   FontFamily="{DynamicResource BodyFont}"
                                    FontSize="18"
                                    FontWeight="Bold"
-                                   Foreground="#009CDF"
+                                   Foreground="{DynamicResource ColorAccent}"
                                    VerticalAlignment="Center" />
                     </Grid>
                 </Button>
@@ -77,12 +77,12 @@
             <DockPanel LastChildFill="True" Height="56" Margin="0,24,0,0">
                 <TextBlock DockPanel.Dock="Left"
                            Text="ТИП ЦІННИКА:"
-                           FontFamily="Montserrat"
+                           FontFamily="{DynamicResource BodyFont}"
                            FontWeight="Bold"
                            FontSize="20"
                            VerticalAlignment="Center"
                            Margin="0,0,32,0"/>
-                <Border CornerRadius="12" Padding="4">
+                <Border CornerRadius="{DynamicResource Corner12}" Padding="4">
                     <StackPanel Orientation="Horizontal" Spacing="4">
                         <RadioButton x:Name="PriceType32Radio" Classes="ToggleBtn"
                                      Content="32mm"
@@ -96,26 +96,76 @@
                 </Border>
             </DockPanel>
 
+            <StackPanel Orientation="Horizontal" Height="56" Margin="0,24,0,0" Spacing="36">
+                <TextBlock Text="ДИЗАЙН:"
+                           FontFamily="{DynamicResource BodyFont}"
+                           FontWeight="Bold"
+                           FontSize="20"
+                           VerticalAlignment="Center"/>
+                <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                    <RadioButton x:Name="KopiykaDesignRadio" Classes="ToggleBtn"
+                                 Content="Копійка"
+                                 GroupName="DesignGroup"
+                                 IsChecked="{Binding IsKopiykaDesign, Mode=TwoWay}"/>
+                    <RadioButton x:Name="SantimDesignRadio" Classes="ToggleBtn"
+                                 Content="Сантім"
+                                 GroupName="DesignGroup"
+                                 IsChecked="{Binding IsSantimDesign, Mode=TwoWay}"/>
+                    <RadioButton x:Name="MagicDesignRadio" Classes="ToggleBtn"
+                                 Content="Гаррі Поттер"
+                                 GroupName="DesignGroup"
+                                 IsChecked="{Binding IsMagicDesign, Mode=TwoWay}"/>
+                </StackPanel>
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" Height="56" Margin="0,24,0,0" Spacing="32">
+                <TextBlock Text="ГУЧНІСТЬ ПРИСТРОЮ:"
+                           FontFamily="{DynamicResource BodyFont}"
+                           FontWeight="Bold"
+                           FontSize="20"
+                           VerticalAlignment="Center"/>
+                <Slider x:Name="DeviceVolumeSlider"
+                        Width="480"
+                        Minimum="0" Maximum="100"
+                        TickFrequency="10" IsSnapToTickEnabled="True"
+                        SmallChange="10" LargeChange="10"
+                        Foreground="{DynamicResource ColorPageAccent}"
+                        VerticalAlignment="Center"
+                        Value="{Binding DeviceVolume, Mode=TwoWay}"
+                        IsEnabled="{Binding IsVolumeAvailable}">
+                    <Slider.Resources>
+                        <x:Double x:Key="SliderHorizontalThumbWidth">36</x:Double>
+                        <x:Double x:Key="SliderHorizontalThumbHeight">36</x:Double>
+                        <CornerRadius x:Key="SliderThumbCornerRadius">18</CornerRadius>
+                    </Slider.Resources>
+                </Slider>
+                <TextBlock Text="{Binding DeviceVolumeText}"
+                           FontFamily="{DynamicResource BodyFont}"
+                           FontWeight="Bold"
+                           FontSize="20"
+                           VerticalAlignment="Center"/>
+            </StackPanel>
+
             <Border Width="400"
                     HorizontalAlignment="Left"
                     Margin="0,24"
                     Padding="20,16"
-                    Background="White"
-                    BorderBrush="#009CDF"
+                    Background="{DynamicResource ColorCardBg}"
+                    BorderBrush="{DynamicResource ColorAccent}"
                     BorderThickness="3"
-                    CornerRadius="12">
+                    CornerRadius="{DynamicResource Corner12}">
                 <StackPanel Spacing="16">
                     <Grid Width="90" Height="90">
-                        <PathIcon Data="{StaticResource ScannerIcon}"
-                                  Foreground="#009CDF"
+                        <PathIcon Data="{DynamicResource ScannerIcon}"
+                                  Foreground="{DynamicResource ColorAccent}"
                                   Width="90" Height="90"/>
-                        <Rectangle Height="6"
-                                   Fill="{DynamicResource ColorHeaderBg}"
+                        <Rectangle Height="{DynamicResource ScanLineSmallHeight}"
+                                   Fill="{DynamicResource ColorScanLine}"
                                    VerticalAlignment="Center"/>
                     </Grid>
-                    <TextBlock x:Name="DeviceIpText" FontFamily="Montserrat" FontSize="20" FontWeight="SemiBold"/>
-                    <TextBlock x:Name="DeviceMacText" FontFamily="Montserrat" FontSize="20" FontWeight="SemiBold"/>
-                    <TextBlock x:Name="AppVersionText" FontFamily="Montserrat" FontSize="20" FontWeight="SemiBold"/>
+                    <TextBlock x:Name="DeviceIpText" Foreground="Black" FontFamily="{DynamicResource BodyFont}" FontSize="20" FontWeight="SemiBold"/>
+                    <TextBlock x:Name="DeviceMacText" Foreground="Black" FontFamily="{DynamicResource BodyFont}" FontSize="20" FontWeight="SemiBold"/>
+                    <TextBlock x:Name="AppVersionText" Foreground="Black" FontFamily="{DynamicResource BodyFont}" FontSize="20" FontWeight="SemiBold"/>
                 </StackPanel>
             </Border>
 
@@ -126,15 +176,15 @@
         <Button Width="300" Height="76"
                 Cursor="Hand"
                 Click="CheckUpdates_Click"
-                Background="White"
-                BorderBrush="#009CDF"
+                Background="{DynamicResource ColorCardBg}"
+                BorderBrush="{DynamicResource ColorAccent}"
                 BorderThickness="2"
-                CornerRadius="16"
+                CornerRadius="{DynamicResource Corner16}"
                 Padding="0">
             <TextBlock Text="Перевірити оновлення"
-                       Foreground="#009CDF"
+                       Foreground="{DynamicResource ColorAccent}"
                        FontSize="20"
-                       FontFamily="Montserrat"
+                       FontFamily="{DynamicResource BodyFont}"
                        FontWeight="Bold"
                        HorizontalAlignment="Center"
                        VerticalAlignment="Center"/>
@@ -143,15 +193,15 @@
         <Button Width="280" Height="76"
                 Cursor="Hand"
                 Click="ShowAdministration_Click"
-                Background="White"
+                Background="{DynamicResource ColorCardBg}"
                 BorderBrush="#939392"
                 BorderThickness="2"
-                CornerRadius="16"
+                CornerRadius="{DynamicResource Corner16}"
                 Padding="0">
             <TextBlock Text="Адміністрування"
                        Foreground="#202123"
                        FontSize="24"
-                       FontFamily="Montserrat"
+                       FontFamily="{DynamicResource BodyFont}"
                        FontWeight="Bold"
                        HorizontalAlignment="Center"
                        VerticalAlignment="Center"/>

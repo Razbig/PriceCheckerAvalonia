@@ -1,18 +1,91 @@
 ﻿<ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 					xmlns:system="clr-namespace:System;assembly=mscorlib">
-                    
 
+    <!-- Копійка -->
     <SolidColorBrush x:Key="ColorHeaderBg" Color="#A6D3EC"/>
     <SolidColorBrush x:Key="ColorMainBg" Color="#F3F3F3"/>
-    <SolidColorBrush x:Key="ColorAccentWiolet" Color="#951A75"/>
-    <SolidColorBrush x:Key="ColorDarkText" Color="#202123"/>
-    <SolidColorBrush x:Key="ColorScannerBlue" Color="#009CDF"/>
-    <SolidColorBrush x:Key="ColorWhite" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="ColorAccent" Color="#009CDF"/>
+    <SolidColorBrush x:Key="ColorAccentLight" Color="#DFF4FF"/>
+    <SolidColorBrush x:Key="ColorPopupTitle" Color="#633A8E"/>
+    <SolidColorBrush x:Key="ColorScanLine" Color="#A6D3EC"/>
+    <SolidColorBrush x:Key="ColorKeyBorder" Color="#B9E8F8"/>
+    <SolidColorBrush x:Key="ColorInputBorder" Color="#8DD7F5"/>
+    <SolidColorBrush x:Key="ColorTileBg" Color="#F8FCFE"/>
+    <SolidColorBrush x:Key="ColorCancelBg" Color="#E3F4FA"/>
+    <SolidColorBrush x:Key="ColorActionKeyBg" Color="#E3EFF4"/>
+    <SolidColorBrush x:Key="ColorPanelBg" Color="#EEF2FC"/>
+    <SolidColorBrush x:Key="ColorCountdown" Color="#8B3FBF"/>
+    <SolidColorBrush x:Key="ColorCountdownLight" Color="#F1E5F8"/>
+    <LinearGradientBrush x:Key="ProductHeaderBg" StartPoint="0%,50%" EndPoint="100%,50%">
+        <GradientStop Color="#009CDF" Offset="0.3"/>
+        <GradientStop Color="#5DCAF9" Offset="1"/>
+    </LinearGradientBrush>
+
+    <SolidColorBrush x:Key="ColorCardBg" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="ColorMuted" Color="#939392"/>
+    <SolidColorBrush x:Key="ColorPageTitle" Color="#951A75"/>
+    <SolidColorBrush x:Key="ColorPageText" Color="#202123"/>
+    <SolidColorBrush x:Key="ColorPageLabel" Color="#000000"/>
+    <SolidColorBrush x:Key="ColorPageAccent" Color="#009CDF"/>
+    <SolidColorBrush x:Key="ColorPageError" Color="#C0392B"/>
+    <SolidColorBrush x:Key="ColorSuccessTitle" Color="#951A75"/>
+    <SolidColorBrush x:Key="ColorErrorTitle" Color="#E30613"/>
+    <SolidColorBrush x:Key="ColorPrimaryBg" Color="#009CDF"/>
+    <SolidColorBrush x:Key="ColorPrimaryText" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="ColorOnAccent" Color="#202123"/>
+    <SolidColorBrush x:Key="ColorKeypadBg" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="ColorKeypadText" Color="#009CDF"/>
+    <SolidColorBrush x:Key="ColorActionKeyText" Color="#202123"/>
+    <SolidColorBrush x:Key="ColorDiscountBg" Color="#ED0015"/>
+    <SolidColorBrush x:Key="ColorSnow" Color="#38BDF8"/>
+    <SolidColorBrush x:Key="HeaderLine" Color="#00FFFFFF"/>
+    <SolidColorBrush x:Key="HeaderButtonBg" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="HeaderButtonAccent" Color="#009CDF"/>
+    <SolidColorBrush x:Key="HeaderButtonText" Color="#202020"/>
+    <SolidColorBrush x:Key="ProductHeaderText" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="LogoBackground" Color="#FFFFFF"/>
+
+    <!-- Форми, шрифти й іконки -->
+    <StreamGeometry x:Key="HeaderShape">M 0,0 L 100,0 L 100,70 Q 50,110 0,70 Z</StreamGeometry>
+    <x:Double x:Key="ScanLineHeight">20</x:Double>
+    <x:Double x:Key="ScanLineSmallHeight">6</x:Double>
+    <HorizontalAlignment x:Key="LogoAlignment">Left</HorizontalAlignment>
+    <x:Double x:Key="LogoWidth">230</x:Double>
+    <x:Double x:Key="LogoHeight">64</x:Double>
+    <Thickness x:Key="LogoPadding">15</Thickness>
+    <Thickness x:Key="HeaderButtonBorder">2</Thickness>
+    <FontWeight x:Key="PageTitleWeight">Bold</FontWeight>
+    <x:Double x:Key="PageTitleSpacing">0</x:Double>
+    <FontWeight x:Key="PageSubtitleWeight">Medium</FontWeight>
+    <x:Double x:Key="ProductHeaderSpacing">0</x:Double>
+    <FontFamily x:Key="BodyFont">Montserrat</FontFamily>
+    <FontFamily x:Key="KeypadFont">Montserrat Alternates</FontFamily>
+    <x:Boolean x:Key="ShowIllustrations">True</x:Boolean>
+    <x:Boolean x:Key="ShowLineIcons">False</x:Boolean>
+
+    <!-- Кути: у назві — радіус «Копійки» -->
+    <CornerRadius x:Key="Corner6">6</CornerRadius>
+    <CornerRadius x:Key="Corner8">8</CornerRadius>
+    <CornerRadius x:Key="Corner10">10</CornerRadius>
+    <CornerRadius x:Key="Corner12">12</CornerRadius>
+    <CornerRadius x:Key="Corner16">16</CornerRadius>
+    <CornerRadius x:Key="Corner18">18</CornerRadius>
+    <CornerRadius x:Key="Corner20">20</CornerRadius>
+    <CornerRadius x:Key="Corner24">24</CornerRadius>
+    <CornerRadius x:Key="Corner32">32</CornerRadius>
+    <CornerRadius x:Key="Corner0_0_16_16">0,0,16,16</CornerRadius>
+    <CornerRadius x:Key="Corner20_20_0_0">20,20,0,0</CornerRadius>
+
+    <!-- Стандартні елементи -->
+    <SolidColorBrush x:Key="SliderThumbBackground" Color="#009CDF"/>
+    <SolidColorBrush x:Key="SliderThumbBackgroundPointerOver" Color="#009CDF"/>
+    <SolidColorBrush x:Key="SliderThumbBackgroundPressed" Color="#009CDF"/>
+    <SolidColorBrush x:Key="SliderTrackValueFillPointerOver" Color="#009CDF"/>
+    <SolidColorBrush x:Key="SliderTrackValueFillPressed" Color="#009CDF"/>
 
     <system:String x:Key="TextMainTitle">Піднесіть штрих-код товару до сканера</system:String>
     <system:String x:Key="TextSubTitle">щоб дізнатися його ціну</system:String>
     <system:String x:Key="TextAssistantBtn">Для асистента</system:String>
-    
-    
+
 </ResourceDictionary>

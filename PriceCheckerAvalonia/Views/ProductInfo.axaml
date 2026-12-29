@@ -13,10 +13,10 @@
 
                 <!-- Головна картка -->
                 <Border Width="1222" Height="700"
-                        BorderBrush="#DFF4FF"
+                        BorderBrush="{DynamicResource ColorAccentLight}"
                         BorderThickness="1"
-                        CornerRadius="20"
-                        Background="White"
+                        CornerRadius="{DynamicResource Corner20}"
+                        Background="{DynamicResource ColorCardBg}"
                         ClipToBounds="True">
 
                     <Grid>
@@ -27,20 +27,15 @@
                         </Grid.RowDefinitions>
 
                         <!-- Заголовок -->
-                        <Border Grid.Row="0" CornerRadius="20,20,0,0">
-                            <Border.Background>
-                                <LinearGradientBrush StartPoint="0%,50%" EndPoint="100%,50%">
-                                    <!-- StartPoint/EndPoint в Avalonia у форматі % або 0-1 -->
-                                    <GradientStop Color="#009CDF" Offset="0.3"/>
-                                    <GradientStop Color="#5DCAF9" Offset="1"/>
-                                </LinearGradientBrush>
-                            </Border.Background>
+                        <Border Grid.Row="0" CornerRadius="{DynamicResource Corner20_20_0_0}"
+                                Background="{DynamicResource ProductHeaderBg}">
                             <TextBlock x:Name="HeaderText"
                                        Text="ПРО ТОВАР"
-                                       FontFamily="Montserrat"
+                                       FontFamily="{DynamicResource BodyFont}"
                                        FontWeight="Bold"
                                        FontSize="22"
-                                       Foreground="White"
+                                       LetterSpacing="{DynamicResource ProductHeaderSpacing}"
+                                       Foreground="{DynamicResource ProductHeaderText}"
                                        HorizontalAlignment="Center"
                                        VerticalAlignment="Center"/>
                         </Border>
@@ -53,9 +48,9 @@
                             </Grid.ColumnDefinitions>
 
                             <!-- Зображення -->
-                            <Border Width="400" Height="320" CornerRadius="16" Background="White">
+                            <Border Width="400" Height="320" CornerRadius="{DynamicResource Corner16}" Background="White">
                                 <Image x:Name="ProductImage"
-                                       Source="/Assets/Kopiyka_logo.png"
+                                       Source="{DynamicResource ProductLogo}"
                                        Stretch="Uniform"
                                        RenderOptions.BitmapInterpolationMode="HighQuality"/>
                                 <!-- BitmapScalingMode → BitmapInterpolationMode -->
@@ -66,7 +61,7 @@
 
                                 <TextBlock x:Name="ProductName"
                                            Text="Сир Galbani Mascarpone 80% свіжих вершків 250г"
-                                           FontFamily="Montserrat"
+                                           FontFamily="{DynamicResource BodyFont}"
                                            FontWeight="Bold"
                                            FontSize="32"
                                            Foreground="#202123"
@@ -77,12 +72,12 @@
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,20" Spacing="4">
                                     <TextBlock x:Name="ProductArticle"
                                                Text="артикул: 33163 /"
-                                               FontFamily="Montserrat"
+                                               FontFamily="{DynamicResource BodyFont}"
                                                FontSize="17"
-                                               Foreground="#939392"/>
+                                               Foreground="{DynamicResource ColorMuted}"/>
                                     <TextBlock x:Name="ProductAvailability"
                                                Text="в наявності 25 шт."
-                                               FontFamily="Montserrat"
+                                               FontFamily="{DynamicResource BodyFont}"
                                                FontSize="17"
                                                Foreground="#939392"/>
                                 </StackPanel>
@@ -92,16 +87,16 @@
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                         <TextBlock x:Name="ProductPrice"
                                                    Text="49.90 ₴"
-                                                   FontFamily="Montserrat"
+                                                   FontFamily="{DynamicResource BodyFont}"
                                                    FontWeight="Bold"
                                                    FontSize="44"
                                                    Foreground="#202123"/>
 
                                         <TextBlock x:Name="OldPrice"
                                                    Text="53.40 ₴"
-                                                   FontFamily="Montserrat"
+                                                   FontFamily="{DynamicResource BodyFont}"
                                                    FontSize="22"
-                                                   Foreground="#939392"
+                                                   Foreground="{DynamicResource ColorMuted}"
                                                    TextDecorations="Strikethrough"
                                                    VerticalAlignment="Bottom"
                                                    Margin="12,0,0,6"
@@ -111,13 +106,13 @@
                                             Grid.Column="1"
                                             MinWidth="96" Height="44"
                                             Padding="12,0"
-                                            CornerRadius="6"
-                                            Background="#ED0015"
+                                            CornerRadius="{DynamicResource Corner6}"
+                                            Background="{DynamicResource ColorDiscountBg}"
                                             VerticalAlignment="Center"
                                             IsVisible="False">
                                         <TextBlock x:Name="DiscountText"
                                                        Text="-24%"
-                                                       FontFamily="Montserrat"
+                                                       FontFamily="{DynamicResource BodyFont}"
                                                        FontSize="20"
                                                    Foreground="White"
                                                    HorizontalAlignment="Center"
@@ -151,8 +146,8 @@
                                 Grid.Row="2"
                                 Height="87"
                                 Opacity="0"
-                                Background="#EEF2FC"
-                                CornerRadius="0,0,16,16">
+                                Background="{DynamicResource ColorPanelBg}"
+                                CornerRadius="{DynamicResource Corner0_0_16_16}">
                             <Border.Effect>
                                 <DropShadowEffect BlurRadius="0" OffsetX="0" OffsetY="-1"
                                                   Opacity="0.06" Color="Black"/>
@@ -164,9 +159,9 @@
                                         VerticalAlignment="Center">
 
                                 <Grid Width="36" Height="36" Margin="0,0,16,0" VerticalAlignment="Center">
-                                    <Ellipse Fill="#009CDF"/>
+                                    <Ellipse Fill="{DynamicResource ColorAccent}"/>
                                     <TextBlock Text="%"
-                                               FontFamily="Montserrat" FontWeight="Bold"
+                                               FontFamily="{DynamicResource BodyFont}" FontWeight="Bold"
                                                FontSize="14" Foreground="White"
                                                HorizontalAlignment="Center"
                                                VerticalAlignment="Center"/>
@@ -174,12 +169,12 @@
 
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="АКЦІЯ"
-                                               FontFamily="Montserrat" FontWeight="Bold"
-                                               FontSize="20" Foreground="#009CDF" LineHeight="24"/>
+                                               FontFamily="{DynamicResource BodyFont}" FontWeight="Bold"
+                                               FontSize="20" Foreground="{DynamicResource ColorAccent}" LineHeight="24"/>
                                     <TextBlock x:Name="PromoText"
                                                Text=""
-                                               FontFamily="Montserrat" FontSize="17"
-                                               Foreground="#009CDF"
+                                               FontFamily="{DynamicResource BodyFont}" FontSize="17"
+                                               Foreground="{DynamicResource ColorAccent}"
                                                TextWrapping="Wrap" LineHeight="25"/>
                                 </StackPanel>
 
@@ -190,9 +185,9 @@
                 </Border>
 
                 <!-- Нижня підказка -->
-                <Border Width="1222" Height="70" Background="White" CornerRadius="18" Margin="0,25,0,0">
+                <Border Width="1222" Height="70" Background="{DynamicResource ColorCardBg}" CornerRadius="{DynamicResource Corner18}" Margin="0,25,0,0">
                     <TextBlock Text="Піднесіть штрих-код товару до сканера щоб дізнатися його ціну"
-                               FontFamily="Montserrat"
+                               FontFamily="{DynamicResource BodyFont}"
                                FontSize="22"
                                Foreground="#202123"
                                HorizontalAlignment="Center"

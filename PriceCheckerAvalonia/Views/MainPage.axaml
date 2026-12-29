@@ -7,29 +7,29 @@
         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
 
             <TextBlock Text="{DynamicResource TextMainTitle}"
-                       FontSize="54" FontWeight="Bold"
-                       Foreground="{DynamicResource ColorAccentWiolet}"
+                       FontSize="54" FontWeight="{DynamicResource PageTitleWeight}" LetterSpacing="{DynamicResource PageTitleSpacing}"
+                       Foreground="{DynamicResource ColorPageTitle}"
                        TextAlignment="Center"
                        Width="1200"
                        TextWrapping="Wrap"/>
 
             <TextBlock Text="{DynamicResource TextSubTitle}"
-                       FontSize="32" FontWeight="Medium"
-                       Foreground="{DynamicResource ColorDarkText}"
+                       FontSize="32" FontWeight="{DynamicResource PageSubtitleWeight}"
+                       Foreground="{DynamicResource ColorPageText}"
                        TextAlignment="Center"
                        Margin="0,30,0,80"/>
 
             <Grid Width="400" Height="400">
 
                 <!-- ScannerIcon — Fill іконка → PathIcon -->
-                <PathIcon Data="{StaticResource ScannerIcon}"
-                          Foreground="#009CDF"
+                <PathIcon Data="{DynamicResource ScannerIcon}"
+                          Foreground="{DynamicResource ColorPageAccent}"
                           Width="400" Height="400"/>
 
                 
                 <!-- RadiusX/RadiusY працюють в Avalonia так само -->
-                <Rectangle Height="20"
-                           Fill="{DynamicResource ColorHeaderBg}"
+                <Rectangle Height="{DynamicResource ScanLineHeight}"
+                           Fill="{DynamicResource ColorScanLine}"
                            VerticalAlignment="Center"
                            RadiusX="10" RadiusY="10"
                            Opacity="0.8"/>
