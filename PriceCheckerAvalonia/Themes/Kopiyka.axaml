@@ -38,6 +38,7 @@
     <SolidColorBrush x:Key="ColorKeypadText" Color="#009CDF"/>
     <SolidColorBrush x:Key="ColorActionKeyText" Color="#202123"/>
     <SolidColorBrush x:Key="ColorDiscountBg" Color="#ED0015"/>
+    <x:Int32 x:Key="SnowZIndex">6</x:Int32>
     <SolidColorBrush x:Key="ColorSnow" Color="#38BDF8"/>
     <SolidColorBrush x:Key="HeaderLine" Color="#00FFFFFF"/>
     <SolidColorBrush x:Key="HeaderButtonBg" Color="#FFFFFF"/>

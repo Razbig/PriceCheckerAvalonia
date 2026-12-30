@@ -163,6 +163,11 @@ public partial class Settings : UserControl
         _vm.IsSnowfallEnabled = !_vm.IsSnowfallEnabled;
     }
 
+    private void ToggleMusic_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        _vm.IsMusicEnabled = !_vm.IsMusicEnabled;
+    }
+
     private void UpdateSnowfallToggleIcon()
     {
         var strike = this.FindControl<Path>("SnowflakeStrike");
@@ -203,6 +208,7 @@ public partial class Settings : UserControl
 
         var printType = _vm.IsPrint32 ? "32" : "39";
         var snowfallEnabled = _vm.IsSnowfallEnabled;
+        var musicEnabled = _vm.IsMusicEnabled;
         var design = _vm.Design;
         var designChanged = _vm.IsDesignChanged;
         var store = _vm.SelectedStore;
@@ -211,10 +217,11 @@ public partial class Settings : UserControl
         var mainWindow = (Avalonia.Application.Current?.ApplicationLifetime
             as Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime)?.MainWindow as MainWindow;
         mainWindow?.SetSnowfallEnabled(snowfallEnabled);
+        PriceCheckerAvalonia.Services.BackgroundMusic.SetEnabled(musicEnabled);
         if (designChanged)
             PriceCheckerAvalonia.Services.BrandTheme.Apply(design);
 
-        _saving = SaveAsync(_saving, localDb, printType, snowfallEnabled, design, store);
+        _saving = SaveAsync(_saving, localDb, printType, snowfallEnabled, musicEnabled, design, store);
     }
 
     private async void ApplyVolume()
@@ -232,6 +239,7 @@ public partial class Settings : UserControl
         PriceCheckerAvalonia.Core.Services.LocalDatabase localDb,
         string printType,
         bool snowfallEnabled,
+        bool musicEnabled,
         string design,
         Store? store)
     {
@@ -242,6 +250,7 @@ public partial class Settings : UserControl
             {
                 localDb.SetPrintTypeDefault(printType);
                 localDb.SetSetting("snowfall_enabled", snowfallEnabled ? "true" : "false");
+                localDb.SetSetting(PriceCheckerAvalonia.Services.BackgroundMusic.SettingKey, musicEnabled ? "true" : "false");
                 localDb.SetSetting(PriceCheckerAvalonia.Services.BrandTheme.SettingKey, design);
                 if (store == null)
                     return false;

@@ -115,6 +115,21 @@
                                  Content="Гаррі Поттер"
                                  GroupName="DesignGroup"
                                  IsChecked="{Binding IsMagicDesign, Mode=TwoWay}"/>
+                    <RadioButton x:Name="NewYearDesignRadio" Classes="ToggleBtn"
+                                 Content="Новий рік"
+                                 GroupName="DesignGroup"
+                                 IsChecked="{Binding IsNewYearDesign, Mode=TwoWay}"/>
+                    <Button x:Name="MusicButton"
+                            Height="52" Margin="24,0,0,0" Padding="20,0"
+                            Cursor="Hand"
+                            Click="ToggleMusic_Click"
+                            IsVisible="{Binding IsNewYearDesign}"
+                            Content="{Binding MusicToggleText}"
+                            FontFamily="{DynamicResource BodyFont}" FontSize="18" FontWeight="Bold"
+                            VerticalContentAlignment="Center"
+                            Background="{DynamicResource ColorCardBg}"
+                            Foreground="{DynamicResource ColorAccent}"
+                            CornerRadius="{DynamicResource Corner12}"/>
                 </StackPanel>
             </StackPanel>
 

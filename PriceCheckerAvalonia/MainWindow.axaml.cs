@@ -85,6 +85,8 @@ public partial class MainWindow : Window
                 "false",
                 StringComparison.OrdinalIgnoreCase);
             SetSnowfallEnabled(snowfallEnabled);
+            BackgroundMusic.SetEnabled(BackgroundMusic.IsEnabledValue(
+                (Application.Current as App)?.LocalDb?.GetSetting(BackgroundMusic.SettingKey)));
         }
         catch
         {
@@ -92,8 +94,17 @@ public partial class MainWindow : Window
         }
 
         Grid.SetRowSpan(_snowfall, 2);
-        _snowfall.ZIndex = 6;
+        _snowfall[!ZIndexProperty] = new Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension("SnowZIndex");
         MainRootGrid.Children.Insert(0, _snowfall);
+
+        // Позаду сторінок і карток, щоб не закривати ціну
+        var motion = new MagicMotionControl { ZIndex = 3 };
+        Grid.SetRowSpan(motion, 2);
+        MainRootGrid.Children.Insert(0, motion);
+
+        var newYearMotion = new NewYearMotionControl { ZIndex = 3 };
+        Grid.SetRowSpan(newYearMotion, 2);
+        MainRootGrid.Children.Insert(0, newYearMotion);
         ManualBarcodeButton.Click += ManualBarcode_Click;
 
         // PreviewKeyDown → Tunnel KeyDown в Avalonia
@@ -144,6 +155,7 @@ public partial class MainWindow : Window
         _mediaContentService.WriteDiagnostic($"Main window opened. Media directory: {_videoFolder}.");
         _ = UpdateMediaContentAsync();
         PriceSpeaker.Prepare(_mediaContentService.WriteDiagnostic);
+        BackgroundMusic.Start();
     }
 
     private async Task UpdateMediaContentAsync()
@@ -428,6 +440,7 @@ public partial class MainWindow : Window
             _mediaContentService.WriteDiagnostic($"Starting playback: {_videoFiles[_currentVideoIndex]}.");
             _currentVideoIndex = (_currentVideoIndex + 1) % _videoFiles.Count;
             VideoOverlay.IsVisible = true;
+            BackgroundMusic.SetVideoPlaying(true);
             _videoMouseTimer.Start();
             var playbackStarted = _mediaPlayer.Play(_currentMedia);
             _mediaContentService.WriteDiagnostic($"LibVLC Play returned {playbackStarted}.");
@@ -635,6 +648,7 @@ public partial class MainWindow : Window
 
         _videoMouseTimer.Stop();
         VideoOverlay.IsVisible = false;
+        BackgroundMusic.SetVideoPlaying(false);
         if (_screensaverStartedAt is { } startedAt)
         {
             _screensaverStartedAt = null;
@@ -670,6 +684,7 @@ public partial class MainWindow : Window
         _currentMedia?.Dispose();
         _mediaPlayer?.Dispose();
         PriceSpeaker.Stop();
+        BackgroundMusic.Shutdown();
         _libVlc?.Dispose();
         if (_xDisplay != IntPtr.Zero)
         {

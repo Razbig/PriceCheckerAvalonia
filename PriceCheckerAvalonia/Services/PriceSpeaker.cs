@@ -70,11 +70,19 @@ public static class PriceSpeaker
                     if (wav == null)
                         return;
 
-                    _player ??= new MediaPlayer(libVlc);
+                    if (_player == null)
+                    {
+                        _player = new MediaPlayer(libVlc);
+                        _player.EndReached += (_, _) => BackgroundMusic.SetSpeaking(false);
+                        _player.EncounteredError += (_, _) => BackgroundMusic.SetSpeaking(false);
+                    }
+
                     _stream = new MemoryStream(wav);
                     _input = new StreamMediaInput(_stream);
                     _media = new Media(libVlc, _input);
-                    _player.Play(_media);
+                    BackgroundMusic.SetSpeaking(true);
+                    if (!_player.Play(_media))
+                        BackgroundMusic.SetSpeaking(false);
                 }
             }
             catch (Exception ex)
@@ -87,6 +95,7 @@ public static class PriceSpeaker
     private static void ReleasePlayback()
     {
         _player?.Stop();
+        BackgroundMusic.SetSpeaking(false);
         _media?.Dispose();
         _input?.Dispose();
         _stream?.Dispose();

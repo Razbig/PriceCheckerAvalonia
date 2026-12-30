@@ -10,6 +10,7 @@ using System;
 using Avalonia.Threading;
 using PriceCheckerAvalonia.Core.Model;
 using PriceCheckerAvalonia.Core.Services;
+using BackgroundMusic = PriceCheckerAvalonia.Services.BackgroundMusic;
 using BrandTheme = PriceCheckerAvalonia.Services.BrandTheme;
 
 namespace PriceCheckerAvalonia.ViewModels
@@ -27,11 +28,14 @@ namespace PriceCheckerAvalonia.ViewModels
         private bool _originalSnowfallEnabled = true;
         private string _originalDesign = BrandTheme.Kopiyka;
         private bool _isSnowfallEnabled = true;
+        private bool _originalMusicEnabled = true;
+        private bool _isMusicEnabled = true;
 
         public bool HasChanges => _isInitialized &&
             (IsPrint32 != (_originalPrintType == "32") ||
              (SelectedStore?.ShopId ?? 0) != _originalShopId ||
              IsSnowfallEnabled != _originalSnowfallEnabled ||
+             IsMusicEnabled != _originalMusicEnabled ||
              IsDesignChanged);
 
         public bool IsSnowfallEnabled
@@ -50,6 +54,23 @@ namespace PriceCheckerAvalonia.ViewModels
         public string SnowfallToggleText => IsSnowfallEnabled
             ? "Вимкнути снігопад"
             : "Увімкнути снігопад";
+
+        public bool IsMusicEnabled
+        {
+            get => _isMusicEnabled;
+            set
+            {
+                if (_isMusicEnabled == value) return;
+                _isMusicEnabled = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(MusicToggleText));
+                OnPropertyChanged(nameof(HasChanges));
+            }
+        }
+
+        public string MusicToggleText => IsMusicEnabled
+            ? "Вимкнути музику"
+            : "Увімкнути музику";
 
         private double _deviceVolume;
         private bool _isVolumeAvailable;
@@ -163,11 +184,18 @@ namespace PriceCheckerAvalonia.ViewModels
             set { if (value) Design = BrandTheme.Magic; }
         }
 
+        public bool IsNewYearDesign
+        {
+            get => _design == BrandTheme.NewYear;
+            set { if (value) Design = BrandTheme.NewYear; }
+        }
+
         private void NotifyDesign()
         {
             OnPropertyChanged(nameof(IsKopiykaDesign));
             OnPropertyChanged(nameof(IsSantimDesign));
             OnPropertyChanged(nameof(IsMagicDesign));
+            OnPropertyChanged(nameof(IsNewYearDesign));
         }
 
         private Store? _selectedStore;
@@ -201,6 +229,7 @@ namespace PriceCheckerAvalonia.ViewModels
                 var shopId = 0;
                 var shopName = string.Empty;
                 var snowfallEnabled = true;
+                var musicEnabled = true;
                 var design = BrandTheme.Kopiyka;
                 try
                 {
@@ -211,13 +240,14 @@ namespace PriceCheckerAvalonia.ViewModels
                         _localDb.GetSetting("snowfall_enabled"),
                         "false",
                         StringComparison.OrdinalIgnoreCase);
+                    musicEnabled = BackgroundMusic.IsEnabledValue(_localDb.GetSetting(BackgroundMusic.SettingKey));
                     design = BrandTheme.Normalize(_localDb.GetSetting(BrandTheme.SettingKey));
                 }
                 catch
                 {
                     // Temporary database locking must not block the settings screen.
                 }
-                return (printType, shopId, shopName, snowfallEnabled, design);
+                return (printType, shopId, shopName, snowfallEnabled, musicEnabled, design);
             });
 
             await Dispatcher.UIThread.InvokeAsync(() =>
@@ -228,6 +258,9 @@ namespace PriceCheckerAvalonia.ViewModels
                 _isSnowfallEnabled = data.snowfallEnabled;
                 OnPropertyChanged(nameof(IsSnowfallEnabled));
                 OnPropertyChanged(nameof(SnowfallToggleText));
+                _isMusicEnabled = data.musicEnabled;
+                OnPropertyChanged(nameof(IsMusicEnabled));
+                OnPropertyChanged(nameof(MusicToggleText));
                 _design = data.design;
                 NotifyDesign();
 
@@ -242,6 +275,7 @@ namespace PriceCheckerAvalonia.ViewModels
                 _originalPrintType = data.printType;
                 _originalShopId = data.shopId;
                 _originalSnowfallEnabled = data.snowfallEnabled;
+                _originalMusicEnabled = data.musicEnabled;
                 _originalDesign = data.design;
                 _isInitialized = true;
                 OnPropertyChanged(nameof(HasChanges));
@@ -253,6 +287,7 @@ namespace PriceCheckerAvalonia.ViewModels
             _originalPrintType = IsPrint32 ? "32" : "39";
             _originalShopId = SelectedStore?.ShopId ?? 0;
             _originalSnowfallEnabled = IsSnowfallEnabled;
+            _originalMusicEnabled = IsMusicEnabled;
             _originalDesign = Design;
             OnPropertyChanged(nameof(HasChanges));
         }

@@ -38,6 +38,8 @@
 				</Path>
 				<Rectangle Height="1" Margin="0,169,0,0" VerticalAlignment="Top" Fill="{DynamicResource HeaderLine}"/>
 
+				<Image Source="{DynamicResource HeaderDecor}" Height="170" VerticalAlignment="Top"/>
+
 				<Grid Height="170" VerticalAlignment="Top" Margin="80,0">
 					<Border Background="{DynamicResource LogoBackground}" CornerRadius="{DynamicResource Corner32}"
 							Width="{DynamicResource LogoWidth}" Height="{DynamicResource LogoHeight}"

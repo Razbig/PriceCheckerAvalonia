@@ -4,6 +4,8 @@
              Background="Transparent">
 
     <Grid>
+        <Image Source="{DynamicResource MainPageDecor}" Stretch="Uniform"/>
+
         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
 
             <TextBlock Text="{DynamicResource TextMainTitle}"

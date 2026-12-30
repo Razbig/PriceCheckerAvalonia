@@ -35,6 +35,8 @@
     <SolidColorBrush x:Key="ColorKeypadText" Color="#F6E9CB"/>
     <SolidColorBrush x:Key="ColorActionKeyText" Color="#2A1408"/>
     <SolidColorBrush x:Key="ColorDiscountBg" Color="#9C1B22"/>
+    <!-- Листи летять позаду карток, щоб не закривати ціну -->
+    <x:Int32 x:Key="SnowZIndex">3</x:Int32>
     <SolidColorBrush x:Key="ColorSnow" Color="#C9AE66"/>
     <SolidColorBrush x:Key="HeaderLine" Color="#D9B45B"/>
     <SolidColorBrush x:Key="HeaderButtonBg" Color="#00FFFFFF"/>
@@ -47,8 +49,8 @@
     <StreamGeometry x:Key="HeaderShape">M 0,0 L 100,0 L 100,100 L 0,100 Z</StreamGeometry>
     <x:Double x:Key="ScanLineHeight">4</x:Double>
     <x:Double x:Key="ScanLineSmallHeight">2</x:Double>
-    <!-- Капелюх чарівника замість значка асистента -->
-    <StreamGeometry x:Key="AssistantIcon">F0 M2,82 Q50,70 98,82 Q50,100 2,82 Z M20,73 Q34,50 40,30 Q46,10 76,6 Q64,16 64,28 Q66,52 80,73 Q50,65 20,73 Z M52,37 L53.8,44.2 L61,46 L53.8,47.8 L52,55 L50.2,47.8 L43,46 L50.2,44.2 Z</StreamGeometry>
+    <!-- Капелюх з обличчям замість значка асистента -->
+    <StreamGeometry x:Key="AssistantIcon">F0 M2,82 Q50,70 98,82 Q50,100 2,82 Z M20,73 Q34,50 40,30 Q46,10 76,6 Q64,16 64,28 Q66,52 80,73 Q50,65 20,73 Z M39,42 L50,48 L40,50 Z M56,48 L67,42 L66,50 Z M35,62 Q51,53 69,60 L63,64 L57,61 L51,65 L45,62 L40,66 Z</StreamGeometry>
     <StreamGeometry x:Key="ScannerIcon">M0,0 H24 V1.5 H1.5 V24 H0 Z M100,0 V24 H98.5 V1.5 H76 V0 Z M100,100 H76 V98.5 H98.5 V76 H100 Z M0,100 V76 H1.5 V98.5 H24 V100 Z M12,7 L13,11 L17,12 L13,13 L12,17 L11,13 L7,12 L11,11 Z M88,7 L89,11 L93,12 L89,13 L88,17 L87,13 L83,12 L87,11 Z M88,83 L89,87 L93,88 L89,89 L88,93 L87,89 L83,88 L87,87 Z M12,83 L13,87 L17,88 L13,89 L12,93 L11,89 L7,88 L11,87 Z</StreamGeometry>
     <HorizontalAlignment x:Key="LogoAlignment">Left</HorizontalAlignment>
     <x:Double x:Key="LogoWidth">300</x:Double>
@@ -65,6 +67,8 @@
     <FontFamily x:Key="KeypadFont">Palatino Linotype, Georgia, DejaVu Serif, Liberation Serif</FontFamily>
     <x:Boolean x:Key="ShowIllustrations">False</x:Boolean>
     <x:Boolean x:Key="ShowLineIcons">True</x:Boolean>
+    <!-- Замість снігу падають листи й іскри -->
+    <x:Boolean x:Key="SnowLetters">True</x:Boolean>
 
     <!-- Кути: у назві — радіус «Копійки» -->
     <CornerRadius x:Key="Corner6">8</CornerRadius>

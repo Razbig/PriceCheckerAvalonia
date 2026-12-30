@@ -36,8 +36,15 @@
 		<AvaloniaResource Include="Assets\Kopiyka_logo.png" />
 		<AvaloniaResource Include="Assets\Santim_logo.png" />
 		<AvaloniaResource Include="Assets\Magic_background.png" />
+		<AvaloniaResource Include="Assets\Magic_header.png" />
+		<AvaloniaResource Include="Assets\Magic_main.png" />
+		<AvaloniaResource Include="Assets\Magic_train.png" />
+		<AvaloniaResource Include="Assets\Magic_wings.png" />
+		<AvaloniaResource Include="Assets\Magic_ball.png" />
 		<AvaloniaResource Include="Assets\Santim_logo_white.png" />
 		<AvaloniaResource Include="Assets\Product_with_barcode.png" />
+		<AvaloniaResource Include="Assets\NewYear_*.png" />
+		<AvaloniaResource Include="Assets\Music\*.ogg" />
 		<AvaloniaResource Include="Assets\Voice\*.wav" />
 	</ItemGroup>
 

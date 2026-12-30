@@ -44,6 +44,13 @@ public sealed class SnowfallControl : Control
     private readonly SolidColorBrush _outlineBrush =
         new(Color.FromArgb(230, 0, 76, 125));
 
+    private static readonly IBrush LetterBrush = new SolidColorBrush(Color.FromRgb(243, 228, 190)).ToImmutable();
+    private static readonly IBrush SealBrush = new SolidColorBrush(Color.FromRgb(150, 24, 34)).ToImmutable();
+    private static readonly IPen LetterPen = new Pen(new SolidColorBrush(Color.FromRgb(176, 148, 96)), 0.07).ToImmutable();
+    private static readonly Geometry LetterFlapGeometry = Geometry.Parse("M-1,-0.6 L0,0.12 L1,-0.6");
+    private static readonly Geometry SparkGeometry =
+        Geometry.Parse("M0,-1 L0.18,-0.18 L1,0 L0.18,0.18 L0,1 L-0.18,0.18 L-1,0 L-0.18,-0.18 Z");
+
     public SnowflakeStyle Style
     {
         get => _style;
@@ -108,8 +115,35 @@ public sealed class SnowfallControl : Control
 
         EnsureFlakes();
 
+        if (this.TryFindResource("SnowLetters", out var letters) && letters is true)
+        {
+            for (var i = 0; i < _flakes.Count; i += 2)
+                DrawLetterOrSpark(context, _flakes[i], isLetter: i % 6 == 0);
+            return;
+        }
+
         foreach (var flake in _flakes)
             DrawSnowflake(context, flake);
+    }
+
+    // Тема «Гаррі Поттер»: лист із сургучною печаткою або золота іскра
+    private void DrawLetterOrSpark(DrawingContext context, Snowflake flake, bool isLetter)
+    {
+        // Лист похитується, а не перевертається
+        var angle = isLetter ? Math.Sin(flake.Rotation * 2) * 0.45 : flake.Rotation;
+        var scale = flake.Radius * (isLetter ? 1.35 : 0.5);
+        using var _ = context.PushTransform(
+            Matrix.CreateScale(scale, scale) * Matrix.CreateRotation(angle) * Matrix.CreateTranslation(flake.X, flake.Y));
+
+        if (!isLetter)
+        {
+            context.DrawGeometry(_simpleBrush, null, SparkGeometry);
+            return;
+        }
+
+        context.DrawRectangle(LetterBrush, LetterPen, new Rect(-1, -0.65, 2, 1.3), 0.06, 0.06);
+        context.DrawGeometry(null, LetterPen, LetterFlapGeometry);
+        context.DrawEllipse(SealBrush, null, new Point(0, 0.12), 0.24, 0.24);
     }
 
     private void DrawSnowflake(DrawingContext context, Snowflake flake)

@@ -1,0 +1,100 @@
+﻿<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+					xmlns:system="clr-namespace:System;assembly=mscorlib">
+
+    <!-- Новий рік: зимова ніч, червоне, зелене й золото. Фон (ялинка) підставляє BrandTheme -->
+    <SolidColorBrush x:Key="ColorHeaderBg" Color="#96101E"/>
+    <SolidColorBrush x:Key="ColorMainBg" Color="#0C1F4A"/>
+    <SolidColorBrush x:Key="ColorAccent" Color="#B3152A"/>
+    <SolidColorBrush x:Key="ColorAccentLight" Color="#F6D3D6"/>
+    <SolidColorBrush x:Key="ColorPopupTitle" Color="#B3152A"/>
+    <SolidColorBrush x:Key="ColorScanLine" Color="#FF4D5E"/>
+    <SolidColorBrush x:Key="ColorKeyBorder" Color="#BFD3EA"/>
+    <SolidColorBrush x:Key="ColorInputBorder" Color="#B3152A"/>
+    <SolidColorBrush x:Key="ColorTileBg" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="ColorCancelBg" Color="#DCE8F5"/>
+    <SolidColorBrush x:Key="ColorActionKeyBg" Color="#1B7A48"/>
+    <SolidColorBrush x:Key="ColorPanelBg" Color="#E3EEF9"/>
+    <SolidColorBrush x:Key="ColorCountdown" Color="#B3152A"/>
+    <SolidColorBrush x:Key="ColorCountdownLight" Color="#DCE8F5"/>
+    <SolidColorBrush x:Key="ProductHeaderBg" Color="#B3152A"/>
+
+    <SolidColorBrush x:Key="ColorCardBg" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="ColorMuted" Color="#5A6A80"/>
+    <SolidColorBrush x:Key="ColorPageTitle" Color="#FFE8AA"/>
+    <SolidColorBrush x:Key="ColorPageText" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="ColorPageLabel" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="ColorPageAccent" Color="#FFD166"/>
+    <SolidColorBrush x:Key="ColorPageError" Color="#FFB3B3"/>
+    <SolidColorBrush x:Key="ColorSuccessTitle" Color="#1B7A48"/>
+    <SolidColorBrush x:Key="ColorErrorTitle" Color="#B3152A"/>
+    <SolidColorBrush x:Key="ColorPrimaryBg" Color="#B3152A"/>
+    <SolidColorBrush x:Key="ColorPrimaryText" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="ColorOnAccent" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="ColorKeypadBg" Color="#E6123063"/>
+    <SolidColorBrush x:Key="ColorKeypadText" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="ColorActionKeyText" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="ColorDiscountBg" Color="#1B7A48"/>
+    <!-- Сніг летить позаду карток, щоб не закривати ціну -->
+    <x:Int32 x:Key="SnowZIndex">3</x:Int32>
+    <SolidColorBrush x:Key="ColorSnow" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="HeaderLine" Color="#FFD166"/>
+    <SolidColorBrush x:Key="HeaderButtonBg" Color="#00FFFFFF"/>
+    <SolidColorBrush x:Key="HeaderButtonAccent" Color="#FFE8AA"/>
+    <SolidColorBrush x:Key="HeaderButtonText" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="ProductHeaderText" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="LogoBackground" Color="#FFFFFF"/>
+
+    <!-- Форми, шрифти й іконки -->
+    <StreamGeometry x:Key="HeaderShape">M 0,0 L 100,0 L 100,100 L 0,100 Z</StreamGeometry>
+    <x:Double x:Key="ScanLineHeight">4</x:Double>
+    <x:Double x:Key="ScanLineSmallHeight">2</x:Double>
+    <!-- Шапка Діда Мороза замість значка асистента -->
+    <StreamGeometry x:Key="AssistantIcon">F0 M8,74 Q8,66 16,66 L78,66 Q86,66 86,74 L86,82 Q86,90 78,90 L16,90 Q8,90 8,82 Z M16,61 Q20,18 54,14 Q80,14 90,42 L82,46 Q76,36 68,34 Q76,46 78,61 Z M88,46 m-9,5 a9,9 0 1,0 18,0 a9,9 0 1,0 -18,0 Z</StreamGeometry>
+    <StreamGeometry x:Key="ScannerIcon">M0,0 H24 V1.5 H1.5 V24 H0 Z M100,0 V24 H98.5 V1.5 H76 V0 Z M100,100 H76 V98.5 H98.5 V76 H100 Z M0,100 V76 H1.5 V98.5 H24 V100 Z</StreamGeometry>
+    <HorizontalAlignment x:Key="LogoAlignment">Left</HorizontalAlignment>
+    <x:Double x:Key="LogoWidth">300</x:Double>
+    <x:Double x:Key="LogoHeight">84</x:Double>
+    <Thickness x:Key="LogoPadding">18,0</Thickness>
+    <Thickness x:Key="HeaderButtonBorder">1</Thickness>
+    <FontWeight x:Key="PageTitleWeight">Bold</FontWeight>
+    <x:Double x:Key="PageTitleSpacing">1</x:Double>
+    <FontWeight x:Key="PageSubtitleWeight">Normal</FontWeight>
+    <x:Double x:Key="ProductHeaderSpacing">4</x:Double>
+    <FontFamily x:Key="BodyFont">Palatino Linotype, Georgia, DejaVu Serif, Liberation Serif</FontFamily>
+    <!-- Лише в цій темі: інші лишають типовий шрифт вікна -->
+    <FontFamily x:Key="WindowFont">Palatino Linotype, Georgia, DejaVu Serif, Liberation Serif</FontFamily>
+    <FontFamily x:Key="KeypadFont">Palatino Linotype, Georgia, DejaVu Serif, Liberation Serif</FontFamily>
+    <x:Boolean x:Key="ShowIllustrations">False</x:Boolean>
+    <x:Boolean x:Key="ShowLineIcons">True</x:Boolean>
+
+    <!-- Кути: у назві — радіус «Копійки» -->
+    <CornerRadius x:Key="Corner6">10</CornerRadius>
+    <CornerRadius x:Key="Corner8">12</CornerRadius>
+    <CornerRadius x:Key="Corner10">14</CornerRadius>
+    <CornerRadius x:Key="Corner12">14</CornerRadius>
+    <CornerRadius x:Key="Corner16">18</CornerRadius>
+    <CornerRadius x:Key="Corner18">20</CornerRadius>
+    <CornerRadius x:Key="Corner20">22</CornerRadius>
+    <CornerRadius x:Key="Corner24">24</CornerRadius>
+    <CornerRadius x:Key="Corner32">42</CornerRadius>
+    <CornerRadius x:Key="Corner0_0_16_16">0,0,18,18</CornerRadius>
+    <CornerRadius x:Key="Corner20_20_0_0">22,22,0,0</CornerRadius>
+
+    <!-- Стандартні елементи -->
+    <SolidColorBrush x:Key="SliderThumbBackground" Color="#FFD166"/>
+    <SolidColorBrush x:Key="SliderThumbBackgroundPointerOver" Color="#FFD166"/>
+    <SolidColorBrush x:Key="SliderThumbBackgroundPressed" Color="#FFD166"/>
+    <SolidColorBrush x:Key="SliderTrackValueFillPointerOver" Color="#FFD166"/>
+    <SolidColorBrush x:Key="SliderTrackValueFillPressed" Color="#FFD166"/>
+    <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#B3152A"/>
+    <SolidColorBrush x:Key="TextControlSelectionHighlightColor" Color="#B3152A"/>
+    <SolidColorBrush x:Key="SystemControlHighlightListAccentLowBrush" Color="#F6D3D6"/>
+    <SolidColorBrush x:Key="SystemControlHighlightListAccentMediumBrush" Color="#F0BDC2"/>
+    <SolidColorBrush x:Key="SystemControlHighlightListAccentHighBrush" Color="#E9A6AD"/>
+
+    <system:String x:Key="TextMainTitle">Піднесіть штрих-код товару до сканера</system:String>
+    <system:String x:Key="TextSubTitle">і дізнайтеся ціну до свята</system:String>
+    <system:String x:Key="TextAssistantBtn">Для асистента</system:String>
+
+</ResourceDictionary>
